@@ -82,7 +82,7 @@ From [mathematical-conventions.md](mathematical-conventions.md).
 | I7 | Ranking covers all pages, ranks `1..n` | `pagerank.test.js` |
 | I8 | Comparison deltas sum to 0 ± `1e-9` | `experiment.test.js` |
 | I9 | Same graph + options ⇒ identical scores | `pagerank.test.js` |
-| I10 | A graph edit after a run marks results stale | `experiment.test.js` |
+| I10 | A graph edit or PageRank option change after a run marks results stale | `experiment.test.js` |
 
 ## Failure-path coverage
 
@@ -132,6 +132,11 @@ mobile viewport:
 - Step: one real vector per click; Step disables at the end.
 - Play and Pause: playback freezes and resumes at the current iteration; after
   manual stepping, Play continues from the recorded step.
+- Change the damping factor from `0.85` to `0.90`: the graph chip, applied
+  formula and run metadata update, and the next run converges with the new
+  value. Changing it after a run marks the scores stale. An out-of-range value
+  or one with more than two decimals is rejected with a visible message and the
+  previous value is restored.
 - Add pages to eight; the ninth shows the explicit limit message.
 - Click a page without moving the pointer: it becomes selected, the inspector
   opens and four `+` handles appear. Drag a page body: it moves without opening
@@ -150,6 +155,8 @@ mobile viewport:
 - Paired links render as two separated arcs, each arrowhead points into its
   target, and single links remain straight.
 - Duplicate link and self-link are rejected with a readable message.
+- Rename a page with the inspector's Save button: the node, inspector and
+  experiment labels update together, and Undo restores the previous name.
 - Delete a page removes its links; Undo restores the graph.
 - A graph edit shows the stale banner and stale experiment marker; rerun clears it.
 - Switching experiments preserves each experiment's links and results.

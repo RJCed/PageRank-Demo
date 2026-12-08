@@ -139,6 +139,17 @@ svg {
   flex: none;
 }
 
+.app-header__actions [data-tooltip]::after {
+  left: auto;
+  right: 0;
+  transform: translateY(-2px);
+}
+
+.app-header__actions [data-tooltip]:hover::after,
+.app-header__actions [data-tooltip]:focus-visible::after {
+  transform: translateY(0);
+}
+
 .app-main {
   display: block;
 }
@@ -266,6 +277,7 @@ svg {
 
 .app-sections {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.1rem;
   margin-top: 1.15rem;
 }

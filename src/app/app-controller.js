@@ -240,6 +240,22 @@ export function createAppController({ mountElement, state }) {
   }
 
   /**
+   * Describes how a finished run stopped.
+   *
+   * @param {{ converged: boolean, convergedBy: string|null, iterationCount: number }} result - Run metadata.
+   * @returns {string} Human-readable completion message.
+   */
+  function completionMessage(result) {
+    if (result.converged) {
+      return `Converged in ${result.iterationCount} iterations.`;
+    }
+    if (result.convergedBy === 'iterations') {
+      return `Stopped after the configured ${result.iterationCount} iterations.`;
+    }
+    return `Stopped at the ${result.iterationCount}-iteration safety cap without meeting the tolerance.`;
+  }
+
+  /**
    * Clears every simulation field.
    *
    * @returns {object} State patch.
@@ -801,9 +817,7 @@ export function createAppController({ mountElement, state }) {
     finalMeta = metaFromExperiment(active);
     if (!config.quiet) {
       notify(
-        active.converged
-          ? `Converged in ${active.iterationCount} iterations.`
-          : `Stopped at the ${active.iterationCount}-iteration limit without meeting the tolerance.`,
+        completionMessage(active),
         active.converged ? 'info' : 'warning',
       );
     }
@@ -944,12 +958,7 @@ export function createAppController({ mountElement, state }) {
     });
 
     if (isFinished) {
-      notify(
-        result.converged
-          ? `Converged in ${result.iterationCount} iterations.`
-          : `Stopped at the ${result.iterationCount}-iteration limit without meeting the tolerance.`,
-        result.converged ? 'info' : 'warning',
-      );
+      notify(completionMessage(result), result.converged ? 'info' : 'warning');
     }
   }
 
@@ -1075,12 +1084,7 @@ export function createAppController({ mountElement, state }) {
         error: null,
       });
       if (isLast) {
-        notify(
-          meta?.converged
-            ? `Converged in ${meta.iterationCount} iterations.`
-            : `Stopped at the ${meta?.iterationCount ?? index}-iteration limit without meeting the tolerance.`,
-          meta?.converged ? 'info' : 'warning',
-        );
+        notify(completionMessage(meta), meta?.converged ? 'info' : 'warning');
       }
     });
   }
@@ -1149,17 +1153,20 @@ export function createAppController({ mountElement, state }) {
   }
 
   /**
-   * Changes the stopping rule; old results become stale until the next run.
+   * Changes PageRank options and invalidates results computed with the old set.
    *
-   * @param {string} mode - `tolerance` or `iterations`.
-   * @returns {void}
+   * @param {object} overrides - Option keys to replace.
+   * @param {string} message - Confirmation shown to the user.
+   * @returns {boolean} Whether the options changed.
    */
-  function setConvergenceMode(mode) {
+  function updatePagerankOptions(overrides, message) {
     const snapshot = read();
-    const resolvedOptions = resolvePagerankOptions({
-      ...snapshot.pagerankOptions,
-      convergenceMode: mode,
-    });
+    const current = snapshot.pagerankOptions ?? {};
+    const changed = Object.entries(overrides).some(([key, value]) => current[key] !== value);
+    if (!changed) {
+      return false;
+    }
+    const resolvedOptions = resolvePagerankOptions({ ...current, ...overrides });
     animation.stop();
     animation.pause();
     iterationRun = null;
@@ -1177,7 +1184,39 @@ export function createAppController({ mountElement, state }) {
       simulationStatus: snapshot.iterationHistory ? 'stale' : 'idle',
       error: null,
     });
-    notify('Stopping rule changed. Run PageRank again to refresh the scores.', 'info');
+    notify(message, 'info');
+    return true;
+  }
+
+  /**
+   * Changes the stopping rule; old results become stale until the next run.
+   *
+   * @param {string} mode - `tolerance` or `iterations`.
+   * @returns {void}
+   */
+  function setConvergenceMode(mode) {
+    updatePagerankOptions(
+      { convergenceMode: mode },
+      'Stopping rule changed. Run PageRank again to refresh the scores.',
+    );
+  }
+
+  /**
+   * Changes the damping factor; old results become stale until the next run.
+   *
+   * @param {number} value - `d`, in the interval [0, 1).
+   * @returns {void}
+   */
+  function setDampingFactor(value) {
+    const dampingFactor = Number(value);
+    if (!Number.isFinite(dampingFactor) || !(dampingFactor >= 0 && dampingFactor < 1)) {
+      notify('Damping factor must be at least 0 and below 1.', 'warning');
+      return;
+    }
+    updatePagerankOptions(
+      { dampingFactor },
+      `Damping factor set to ${dampingFactor.toFixed(2)}. Run PageRank again to refresh the scores.`,
+    );
   }
 
   /**
@@ -1319,7 +1358,7 @@ export function createAppController({ mountElement, state }) {
     footer.className = 'app-footer';
     footer.innerHTML = `
       <p>PageRank Studio runs entirely in your browser. No account, no server.</p>
-      <p class="app-footer__meta">d = 0.85 · uniform dangling-page policy · vanilla ES modules + D3</p>
+      <p class="app-footer__meta">adjustable damping · uniform dangling-page policy · vanilla ES modules + D3</p>
     `;
     return footer;
   }
@@ -1364,6 +1403,7 @@ export function createAppController({ mountElement, state }) {
     onPause: guard(pause),
     onReset: guard(resetSimulation),
     onSetConvergenceMode: guard(setConvergenceMode),
+    onSetDampingFactor: guard(setDampingFactor),
     onExploreExperiment: guard(exploreExperiment),
   };
 

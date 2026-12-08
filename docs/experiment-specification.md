@@ -161,7 +161,7 @@ row is included with zero deltas):
 | `rankChanges` | `previousRank`, `currentRank`, `rankDelta`, `scoreDelta` per page |
 | `iterationCount` | Iterations needed by this network |
 | `converged` / `convergedBy` | Whether and why it stopped |
-| `resultsStale` | Whether the graph changed after the run |
+| `resultsStale` | Whether the graph or PageRank options changed after the run |
 
 Integrity rules, covered by tests:
 

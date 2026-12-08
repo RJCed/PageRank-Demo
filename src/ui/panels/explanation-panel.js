@@ -50,7 +50,7 @@ export function createExplanationPanel(actions) {
     ],
     [
       'The surfer gets bored.',
-      'With probability 0.85 the surfer follows a random outgoing link. With probability 0.15 they teleport to a uniformly random page. The jump prevents closed cycles from hoarding all the probability.',
+      'With the default damping factor of 0.85 the surfer follows a random outgoing link. With probability 0.15 they teleport to a uniformly random page. The jump prevents closed cycles from hoarding all the probability.',
     ],
     [
       'Dead ends need a rule.',

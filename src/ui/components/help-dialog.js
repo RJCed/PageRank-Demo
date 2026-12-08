@@ -121,10 +121,10 @@ export function createHelpDialog() {
   const formula = document.createElement('p');
   formula.className = 'formula formula--compact';
   formula.innerHTML =
-    'r<sup>(k+1)</sup> = 0.85 · M · r<sup>(k)</sup> + 0.15 · v';
+    'r<sup>(k+1)</sup> = d · M · r<sup>(k)</sup> + (1 − d) · v';
   const mathText = document.createElement('p');
   mathText.textContent =
-    'M is the column-stochastic transition matrix, r is the probability vector and v is the uniform teleportation vector. The full derivation, matrices and iteration history live in Mathematical details below the graph.';
+    'M is the column-stochastic transition matrix, r is the probability vector and v is the uniform teleportation vector. The damping factor d defaults to 0.85 and can be changed in the algorithm panel. The full derivation, matrices and iteration history live in Mathematical details below the graph.';
   math.append(mathHeading, formula, mathText);
 
   body.append(steps, shortcuts, visual, math);

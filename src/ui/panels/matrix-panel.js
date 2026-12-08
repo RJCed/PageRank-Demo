@@ -135,10 +135,13 @@ export function createMatrixPanel() {
   });
   const formula = document.createElement('div');
   formula.className = 'formula';
-  formula.innerHTML = `
-    <span class="formula__line">r<sup>(k+1)</sup> = d · M · r<sup>(k)</sup> + (1 − d) · v</span>
-    <span class="formula__line formula__line--applied">with d = 0.85: &nbsp; r<sup>(k+1)</sup> = 0.85 · M · r<sup>(k)</sup> + 0.15 · v</span>
-  `;
+  const formulaBase = document.createElement('span');
+  formulaBase.className = 'formula__line';
+  formulaBase.innerHTML = 'r<sup>(k+1)</sup> = d · M · r<sup>(k)</sup> + (1 − d) · v';
+  const formulaApplied = document.createElement('span');
+  formulaApplied.className = 'formula__line formula__line--applied';
+  formula.append(formulaBase, formulaApplied);
+  const formulaDescription = paragraph('');
   const symbols = document.createElement('dl');
   symbols.className = 'symbol-list';
   const symbolRows = [
@@ -155,13 +158,7 @@ export function createMatrixPanel() {
     dd.textContent = definition;
     symbols.append(dt, dd);
   }
-  formulaSection.body.append(
-    formula,
-    paragraph(
-      'Read it as: with probability 0.85 the surfer follows a random outgoing link, and with probability 0.15 they jump to a page drawn uniformly at random. That jump keeps dead ends and closed link cycles from trapping all the probability.',
-    ),
-    symbols,
-  );
+  formulaSection.body.append(formula, formulaDescription, symbols);
 
   // 5. Iteration history
   const historySection = createDisclosure({
@@ -404,9 +401,11 @@ export function createMatrixPanel() {
         'Status',
         meta.converged
           ? 'Converged'
-          : meta.finished
-            ? 'Finished without meeting the tolerance'
-            : 'In progress',
+          : meta.convergedBy === 'iterations'
+            ? 'Stopped at the configured iteration limit'
+            : meta.finished
+              ? 'Finished without meeting the tolerance'
+              : 'In progress',
       ],
       ['Stopped by', meta.convergedBy ?? 'in progress'],
       ['Iterations', String(meta.iterationCount ?? distances.length - 1)],
@@ -441,6 +440,22 @@ export function createMatrixPanel() {
      * @returns {void}
      */
     render(state) {
+      const dampingFactor =
+        typeof state.pagerankOptions?.dampingFactor === 'number' &&
+        Number.isFinite(state.pagerankOptions.dampingFactor)
+          ? state.pagerankOptions.dampingFactor
+          : 0.85;
+      const dampingText = dampingFactor.toFixed(2);
+      const teleportText = (1 - dampingFactor).toFixed(2);
+      formulaApplied.innerHTML =
+        `with d = ${dampingText}: &nbsp; r<sup>(k+1)</sup> = ` +
+        `${dampingText} · M · r<sup>(k)</sup> + ${teleportText} · v`;
+      formulaDescription.textContent =
+        `Read it as: with probability ${dampingText} the surfer follows a random ` +
+        `outgoing link, and with probability ${teleportText} they jump to a page ` +
+        'drawn uniformly at random. That jump keeps dead ends and closed link ' +
+        'cycles from trapping all the probability.';
+
       const matrixView = state.matrixView;
       const nodeIds = matrixView?.nodeIds ?? [];
       const labels = new Map((state.graph?.nodes ?? []).map((node) => [node.id, node.label]));

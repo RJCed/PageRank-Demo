@@ -71,7 +71,7 @@ and never position themselves against the page.
 | --- | --- |
 | Header | Name, tagline, help button, theme toggle. Quiet; no large navigation. |
 | Graph workspace | Experiment switcher, toolbar, D3 canvas, legend, status, contextual inspector. The only region with a dotted background. |
-| Simulation | Run/Step/Play/Pause/Replay/Reset, stopping rule, damping factor, iteration, L1 change, status. |
+| Simulation | Run/Step/Play/Pause/Replay/Reset, stopping rule, editable damping factor (`0.85` default), iteration, L1 change, status. |
 | Ranking | Ranked rows, score bars, rank movement, selected-row synchronisation. |
 | Comparison | Baseline and two modifications, score/rank deltas and iteration counts. |
 | Mathematical details | Collapsed disclosure containing adjacency, raw/resolved transition, probability vector, formula, history and convergence. |

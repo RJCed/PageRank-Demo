@@ -20,6 +20,7 @@ import { createIcon } from '../components/icons.js';
  * @property {() => void} onPause
  * @property {() => void} onReset
  * @property {(mode: 'tolerance'|'iterations') => void} onSetConvergenceMode
+ * @property {(value: number) => void} onSetDampingFactor
  */
 
 /**
@@ -56,6 +57,20 @@ function formatDistance(value) {
     return value === 0 ? '0' : '—';
   }
   return value.toExponential(2);
+}
+
+/**
+ * Explains why a run stopped at its iteration limit.
+ *
+ * @param {object|null|undefined} meta - Result metadata.
+ * @returns {string} Human-readable explanation.
+ */
+function limitDescription(meta) {
+  const maxIterations = meta?.options?.maxIterations ?? 100;
+  if (meta?.convergedBy === 'iterations') {
+    return `Stopped after the configured ${maxIterations} iterations.`;
+  }
+  return `Stopped at the ${maxIterations}-iteration safety cap without meeting the tolerance.`;
 }
 
 /**
@@ -137,11 +152,82 @@ export function createSimulationPanel(actions) {
   modeSelect.addEventListener('change', () => actions.onSetConvergenceMode(modeSelect.value));
   modeLabel.append(modeLabelText, modeSelect);
 
-  const damping = document.createElement('p');
+  const damping = document.createElement('label');
   damping.className = 'simulation-settings__damping';
-  damping.innerHTML = '<span>Damping factor</span><strong>d = 0.85</strong>';
 
-  settings.append(modeLabel, damping);
+  const dampingLabel = document.createElement('span');
+  dampingLabel.className = 'field__label';
+  dampingLabel.textContent = 'Damping factor';
+
+  const dampingControl = document.createElement('span');
+  dampingControl.className = 'simulation-settings__damping-control';
+  const dampingPrefix = document.createElement('span');
+  dampingPrefix.className = 'simulation-settings__damping-prefix';
+  dampingPrefix.textContent = 'd =';
+  dampingPrefix.setAttribute('aria-hidden', 'true');
+
+  const dampingInput = document.createElement('input');
+  dampingInput.type = 'number';
+  dampingInput.className = 'simulation-settings__damping-input';
+  dampingInput.name = 'damping-factor';
+  dampingInput.min = '0';
+  dampingInput.max = '0.99';
+  dampingInput.step = '0.01';
+  dampingInput.value = '0.85';
+  dampingInput.inputMode = 'decimal';
+  dampingInput.autocomplete = 'off';
+  dampingInput.setAttribute('aria-label', 'Damping factor');
+  dampingInput.setAttribute('aria-describedby', 'damping-factor-error');
+  dampingInput.title = 'Between 0 and 0.99';
+
+  const dampingError = document.createElement('p');
+  dampingError.className = 'field__error';
+  dampingError.id = 'damping-factor-error';
+  dampingError.hidden = true;
+  dampingError.setAttribute('role', 'alert');
+
+  dampingControl.append(dampingPrefix, dampingInput);
+  damping.append(dampingLabel, dampingControl);
+  const dampingGroup = document.createElement('div');
+  dampingGroup.className = 'simulation-settings__damping-group';
+  dampingGroup.append(damping, dampingError);
+
+  settings.append(modeLabel, dampingGroup);
+
+  let currentDamping = 0.85;
+
+  /**
+   * Clears the damping-factor validation message.
+   *
+   * @returns {void}
+   */
+  function clearDampingError() {
+    dampingError.hidden = true;
+    dampingError.textContent = '';
+  }
+
+  dampingInput.addEventListener('focus', clearDampingError);
+  dampingInput.addEventListener('input', clearDampingError);
+  dampingInput.addEventListener('change', () => {
+    const value = Number(dampingInput.value);
+    const hasTwoDecimals = Math.abs(value * 100 - Math.round(value * 100)) < 1e-9;
+    if (
+      dampingInput.value.trim() === '' ||
+      !Number.isFinite(value) ||
+      value < 0 ||
+      value >= 1 ||
+      !hasTwoDecimals
+    ) {
+      dampingInput.value = currentDamping.toFixed(2);
+      dampingError.textContent =
+        `Use 0.00–0.99 with at most two decimals. Kept ${currentDamping.toFixed(2)}.`;
+      dampingError.hidden = false;
+      return;
+    }
+    clearDampingError();
+    dampingInput.value = value.toFixed(2);
+    actions.onSetDampingFactor(value);
+  });
 
   const metrics = document.createElement('div');
   metrics.className = 'simulation-metrics';
@@ -233,11 +319,9 @@ export function createSimulationPanel(actions) {
       if (state.error) {
         panel.setStatus(`Could not run: ${state.error}`);
       } else if (stale) {
-        panel.setStatus('The network changed after the last run. Run PageRank again to update the scores.');
+        panel.setStatus('The graph or algorithm settings changed after the last run. Run PageRank again to update the scores.');
       } else if (status === 'limit') {
-        panel.setStatus(
-          `Stopped at the ${resultMeta?.options?.maxIterations ?? 100}-iteration limit without meeting the tolerance.`,
-        );
+        panel.setStatus(limitDescription(resultMeta));
       } else if (status === 'converged') {
         panel.setStatus(
           `Converged in ${resultMeta?.iterationCount ?? total} iterations with L1 ≤ ${(resultMeta?.options?.tolerance ?? 1e-9).toExponential(0)}.`,
@@ -248,7 +332,7 @@ export function createSimulationPanel(actions) {
 
       staleBanner.hidden = !stale;
       staleBanner.textContent = stale
-        ? 'The network changed. These scores are from the previous network — run PageRank to update them.'
+        ? 'Results are out of date. These scores were computed with different graph or algorithm settings — run PageRank to update them.'
         : '';
 
       setDisabled(runButton, playing);
@@ -260,6 +344,16 @@ export function createSimulationPanel(actions) {
       if (state.pagerankOptions?.convergenceMode) {
         modeSelect.value = state.pagerankOptions.convergenceMode;
       }
+
+      const dampingFactor = state.pagerankOptions?.dampingFactor;
+      currentDamping =
+        typeof dampingFactor === 'number' && Number.isFinite(dampingFactor)
+          ? dampingFactor
+          : 0.85;
+      if (document.activeElement !== dampingInput) {
+        dampingInput.value = currentDamping.toFixed(2);
+      }
+      dampingInput.disabled = playing;
 
       panel.element.classList.toggle('is-running', playing);
       panel.element.classList.toggle('is-stale', stale);

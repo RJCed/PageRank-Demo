@@ -10,7 +10,7 @@ import { assertDanglingPolicyDecided } from '../../src/math/pagerank/dangling-pa
 import { INITIAL_STATE, createAppState } from '../../src/app/app-state.js';
 
 describe('configuration', () => {
-  it('fixes the damping factor at 0.85', () => {
+  it('defaults the damping factor to 0.85', () => {
     expect(DEFAULT_DAMPING_FACTOR).toBe(0.85);
     expect(PAGERANK_DEFAULTS.dampingFactor).toBe(0.85);
   });

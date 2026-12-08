@@ -76,8 +76,8 @@ import { cloneGraph } from '../graph/graph-model.js';
  * @property {object|null} options - Resolved options actually used for the run.
  *   `null` until results exist. Stored with the experiment so a comparison can
  *   prove that all runs used the same damping factor and stopping criterion.
- * @property {boolean} resultsStale - True when the graph changed after the
- *   results were computed. The numbers stay visible, but they are labelled as
+ * @property {boolean} resultsStale - True when the graph or options changed
+ *   after the results were computed. The numbers stay visible, but they are labelled as
  *   out of date until the run is repeated.
  */
 

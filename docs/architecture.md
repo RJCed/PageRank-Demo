@@ -130,7 +130,7 @@ fails `npm test`, not a code review.
 | `ui/components/help-dialog.js` | Native dialog explaining the interface and the math. |
 | `ui/components/toast.js` | Short, polite status messages for rejected edits and completed runs. |
 | `ui/panels/graph-panel.js` | Graph workspace: toolbar, experiment switcher, renderer host, legend, status and node inspector. |
-| `ui/panels/simulation-panel.js` | Run/Step/Play/Pause/Replay/Reset, stopping rule, iteration count and L1 status. |
+| `ui/panels/simulation-panel.js` | Run/Step/Play/Pause/Replay/Reset, stopping rule, editable damping factor, iteration count and L1 status. |
 | `ui/panels/results-panel.js` | Ranked rows and score bars, synchronised with graph selection. |
 | `ui/panels/comparison-panel.js` | Baseline versus the two modifications, score/rank deltas and iteration counts. |
 | `ui/panels/matrix-panel.js` | Adjacency, raw/resolved transition matrices, probability vector, formula, history and convergence. |

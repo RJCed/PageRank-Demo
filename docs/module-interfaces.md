@@ -19,7 +19,7 @@ General rules that apply to all modules:
 
 | Export | Contract |
 | --- | --- |
-| `DEFAULT_DAMPING_FACTOR` | `0.85`. The only place the number appears. |
+| `DEFAULT_DAMPING_FACTOR` | `0.85`. The engine accepts `0 ≤ d < 1`; the UI offers `0.00–0.99` in `0.01` steps. |
 | `DEFAULT_MAX_ITERATIONS` | `100`. Hard cap for every mode. |
 | `DEFAULT_TOLERANCE` | `1e-9`, L1 distance between consecutive vectors. |
 | `MAX_ALLOWED_ITERATIONS` | `10000`. Largest cap accepted by the resolver. |
@@ -187,7 +187,7 @@ Components take data in and emit intent out. They never import `src/math` or
 | `ui/components/controls.js` | `createButton`, `createIconButton`, `setPressed`, `setDisabled` | Accessible buttons with optional icon, tooltip and pressed state. |
 | `ui/components/icons.js` | `createIcon(name, options)` | Inline SVG icon factory. |
 | `ui/panels/graph-panel.js` | `createGraphPanel(actions)` | `{ element, render(state), destroy }`. Toolbar, experiment switcher, renderer host, legend, status and inspector. |
-| `ui/panels/simulation-panel.js` | `createSimulationPanel(actions)` | `{ element, render(state), destroy }`. Run/Step/Play/Pause/Replay/Reset plus stopping rule and metrics. |
+| `ui/panels/simulation-panel.js` | `createSimulationPanel(actions)` | `{ element, render(state), destroy }`. Run/Step/Play/Pause/Replay/Reset plus stopping rule, editable damping factor and metrics. |
 | `ui/panels/results-panel.js` | `createResultsPanel(actions)` | `{ element, render(state), destroy }`. Ranked rows and score bars. |
 | `ui/panels/comparison-panel.js` | `createComparisonPanel(actions)` | `{ element, render(state), destroy }`. Experiment table with deltas. |
 | `ui/panels/matrix-panel.js` | `createMatrixPanel()` | `{ element, render(state), destroy }`. Collapsed mathematical details. |

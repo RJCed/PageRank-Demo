@@ -13,7 +13,7 @@
  *
  * Interpreted as: with probability 0.85 the random surfer follows a hyperlink,
  * with probability 0.15 they teleport to a page drawn from the teleportation
- * vector. Configurable in later phases; fixed at 0.85 for the initial scope.
+ * vector. The engine accepts any value in [0, 1); the UI defaults to 0.85.
  *
  * @type {number}
  */

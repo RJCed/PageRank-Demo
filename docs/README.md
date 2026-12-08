@@ -12,8 +12,8 @@ the detail.
   transition matrix.
 - Records the probability vector after every real iteration, with the arithmetic
   available in the interface.
-- Runs damped PageRank with `d = 0.85`, a tolerance stopping rule and a fixed
-  iteration limit.
+- Runs damped PageRank with an editable damping factor (`0.85` by default), a
+  tolerance stopping rule and a fixed iteration limit.
 - Compares a baseline network with two hyperlink modifications, including score
   and rank changes.
 - Handles dangling pages with uniform redistribution, recorded as an accepted

@@ -176,7 +176,7 @@ through a JSDoc type reference.
  * @property {boolean|null} converged
  * @property {string|null} convergedBy
  * @property {PagerankOptions|null} options
- * @property {boolean} resultsStale          // graph changed after these results
+ * @property {boolean} resultsStale          // graph or options changed after these results
  */
 ```
 

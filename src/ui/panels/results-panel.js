@@ -116,7 +116,7 @@ export function createResultsPanel(actions) {
       }
 
       panel.setStatus(
-        stale ? 'The network changed. These rankings describe the previous network.' : '',
+        stale ? 'The graph or algorithm settings changed. These rankings describe the previous run.' : '',
       );
       panel.element.classList.toggle('is-stale', stale);
     },

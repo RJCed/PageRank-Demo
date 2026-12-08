@@ -59,6 +59,16 @@ function formatScore(score) {
 }
 
 /**
+ * Formats the damping factor for the compact status chip.
+ *
+ * @param {number|undefined} value - Damping factor.
+ * @returns {string} Two-decimal value, or the default.
+ */
+function formatDamping(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? value.toFixed(2) : '0.85';
+}
+
+/**
  * Creates the graph workspace.
  *
  * @param {GraphPanelActions} actions - Intents supplied by the controller.
@@ -519,6 +529,7 @@ export function createGraphPanel(actions) {
         variant: 'secondary',
         className: 'rename-form__save',
       });
+      renameSave.type = 'submit';
       renameForm.append(renameLabel, renameSave);
       renameForm.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -686,6 +697,7 @@ export function createGraphPanel(actions) {
           : statusText;
       titleStatus.dataset.status = statusChip.dataset.status;
       countChip.textContent = `${graph.nodes.length} ${graph.nodes.length === 1 ? 'page' : 'pages'} · ${graph.edges.length} ${graph.edges.length === 1 ? 'link' : 'links'}`;
+      dampingChip.textContent = `d = ${formatDamping(state.pagerankOptions?.dampingFactor)}`;
 
       connectBanner.hidden = !state.connectionMode;
       if (state.connectionMode) {

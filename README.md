@@ -47,7 +47,9 @@ requirement.
   a compact inspector with incoming/outgoing counts and rename/delete actions.
   A click without movement selects; dragging the page body only moves it.
 - Run the whole algorithm, step exactly one matrix-vector multiplication, or
-  play the recorded iterations back. Pause keeps the current iteration.
+  play the recorded iterations back. Pause keeps the current iteration. Choose a
+  tolerance or fixed iteration limit and edit the damping factor (`0.85` by
+  default); changing either setting marks earlier scores as out of date.
 - Compare the baseline with two link modifications. All three use the same page
   set and the same mathematical settings, and only the highlighted link differs.
 - Inspect the adjacency matrix, raw and resolved transition matrices, the
@@ -56,7 +58,7 @@ requirement.
 - Switch between the light theme (default) and dark theme, and use the
   application with a keyboard or a reduced-motion preference.
 
-A graph edit after a run marks earlier scores as stale and requires a fresh run.
+A graph edit or algorithm-setting change after a run marks earlier scores as stale and requires a fresh run.
 The simulation never displays invented scores.
 
 ## The example network
@@ -180,8 +182,8 @@ checks, column-stochastic invariants, dangling-page handling, matrix-vector
 multiplication, probability vectors, damped iteration, convergence, ranking,
 experiment comparison, configuration, state and the layer boundaries.
 
-`npm run build` produces `dist/index.html`, one CSS bundle (~53 kB, ~10.1 kB
-gzipped) and one JS bundle (~220 kB, ~65.6 kB gzipped) from 81 modules.
+`npm run build` produces `dist/index.html`, one CSS bundle (~53.9 kB, ~10.2 kB
+gzipped) and one JS bundle (~222.6 kB, ~66.4 kB gzipped) from 81 modules.
 
 Browser checks were run in Chrome at 1920×895 and at a 390×844 mobile viewport:
 boot, run, step, play/pause/replay, graph edits including drag-to-connect handles,
