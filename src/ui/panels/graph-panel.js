@@ -393,6 +393,7 @@ export function createGraphPanel(actions) {
     if (!key) {
       inspector.hidden = true;
       inspectorBody.replaceChildren();
+      inspectorStructureSignature = '';
       return;
     }
 

@@ -141,6 +141,8 @@ mobile viewport:
 - Click a page without moving the pointer: it becomes selected, the inspector
   opens and four `+` handles appear. Drag a page body: it moves without opening
   the inspector.
+- Close the inspector, then reselect the same page or hyperlink: the inspector
+  body repopulates instead of staying empty.
 - With a page selected, press `Create link from this page`: the connect banner
   appears, the button disables and reads `Choosing destination…`, and the
   inspector shows the destination instruction. Click another page to create the
