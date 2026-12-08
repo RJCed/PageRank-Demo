@@ -61,9 +61,18 @@ The modification is expressed as data, applied through
   "name": "First hyperlink modification",
   "description": "Adds a link from B to F.",
   "changes": { "add": [{ "source": "page-b", "target": "page-f" }], "remove": [] },
-  "graph": { "nodes": [], "edges": [] }
+  "graph": {
+    "nodes": [
+      { "id": "page-b", "label": "Page B" },
+      { "id": "page-f", "label": "Page F" }
+    ],
+    "edges": [{ "source": "page-b", "target": "page-f" }]
+  }
 }
 ```
+
+This is an abridged two-page example, not the shipped baseline; the real file
+contains all 6-8 pages and the unchanged edges too.
 
 Constraints:
 

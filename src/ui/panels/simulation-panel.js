@@ -36,7 +36,7 @@ export function createSimulationPanel() {
   return {
     element: panel.element,
     render(state) {
-      panel.setStatus(state.error ? `Blocked: ${state.error}` : PLACEHOLDER);
+      panel.setStatus(state.error ? `Blocked: ${state.error}` : '');
     },
     destroy: panel.destroy,
   };

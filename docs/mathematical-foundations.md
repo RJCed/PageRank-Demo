@@ -184,13 +184,16 @@ surfer who reaches B disappears, and on every iteration the vector's sum drops
 below 1. The invariant breaks, and "probability of being on a page" stops meaning
 anything.
 
-There are several standard repairs, and they produce different scores:
+There are two standard repairs that actually differ here:
 
 | Repair | Column B becomes | Intuition |
 | --- | --- | --- |
 | Uniform redistribution | `[1/3, 1/3, 1/3]` | A dead end behaves like a page linking everywhere. |
 | Self-link | `[0, 1, 0]` | The surfer is stuck on B forever. |
-| Teleport | `v` | A dead end forces a teleport. |
+
+A third textbook repair -- replacing the column with the teleportation vector `v`
+-- would be identical to uniform redistribution here, because `v` is `[1/3, 1/3,
+1/3]`. It is only a separate strategy when `v` is non-uniform.
 
 **This project has not chosen yet.** The choice changes published rankings, so it
 is treated as a documented decision (`docs/decisions/0002-dangling-page-policy.md`)

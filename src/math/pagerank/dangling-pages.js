@@ -1,21 +1,23 @@
 /**
  * Dangling pages: webpages without outgoing hyperlinks.
  *
- * A dangling page leaves its transition-matrix column undefined (the column
- * would have to sum to 1 with no outgoing link) and it acts as a "sink" that
- * drains probability during the iteration. The project must handle this case
- * without producing an invalid matrix.
+ * A dangling page leaves its transition-matrix column undefined: the column
+ * would have to sum to 1 with no outgoing link, and it acts as a "sink" that
+ * drains probability during the iteration. `buildTransitionMatrix` therefore
+ * leaves such a column all zeros, and this module is the only place that repairs
+ * it.
  *
- * DELIBERATE OPEN DECISION: the strategy is not chosen yet. The three candidate
- * strategies are listed in `DANGLING_POLICY_OPTIONS` in
+ * DELIBERATE OPEN DECISION: the strategy is not chosen yet. The two candidate
+ * strategies that actually differ are listed in `DANGLING_POLICY_OPTIONS` in
  * `src/config/pagerank-config.js`; the trade-offs are recorded in
- * `docs/decisions/0002-dangling-page-policy.md`. The transition-matrix and
- * engine interfaces refuse to run with `danglingPolicy: null`, so the decision
- * cannot be skipped accidentally.
+ * `docs/decisions/0002-dangling-page-policy.md`. The engine guard
+ * `assertDanglingPolicyDecided` throws `ERR_DANGLING_POLICY_UNDECIDED` while the
+ * policy is `null`, so the decision cannot be skipped accidentally.
  *
  * @module math/pagerank/dangling-pages
  */
 
+import { DANGLING_POLICY_OPTIONS } from '../../config/pagerank-config.js';
 import { notImplemented } from '../../utils/not-implemented.js';
 
 /**
@@ -38,14 +40,18 @@ export function findDanglingNodes(graph, nodeIds) {
 }
 
 /**
- * Applies the chosen dangling-page policy to a transition matrix.
+ * Applies the chosen dangling-page policy to a raw transition matrix.
  *
- * Returns a new matrix so the caller can keep the unmodified matrix for
- * comparison, which is exactly what the experiment view needs.
+ * The input is the matrix returned by `buildTransitionMatrix`: dangling columns
+ * are all zeros and the matrix is not yet column-stochastic. The output is a new
+ * matrix in which every column sums to 1. Non-dangling columns are copied
+ * unchanged, and the input is never mutated, so the caller can show both the raw
+ * and the repaired matrix side by side.
  *
- * @param {number[][]} transitionMatrix - Column-stochastic matrix with undefined
- *   columns at the dangling indices.
- * @param {number[]} danglingIndices - Indices returned by {@link findDanglingNodes}.
+ * @param {number[][]} transitionMatrix - Raw matrix whose dangling columns are
+ *   all zeros.
+ * @param {number[]} danglingIndices - Indices returned by
+ *   {@link findDanglingNodes}.
  * @param {object} options - Policy options.
  * @param {string} options.danglingPolicy - One of the ids in
  *   `DANGLING_POLICY_OPTIONS`.
@@ -53,6 +59,7 @@ export function findDanglingNodes(graph, nodeIds) {
  *
  * @throws {Error} `ERR_DANGLING_POLICY_UNDECIDED` when
  *   `options.danglingPolicy` is missing or `null`.
+ * @throws {RangeError} If an index is outside the matrix.
  * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
  *
  * TODO: Implement in roadmap phase 4, after the policy decision.
@@ -73,9 +80,11 @@ export function applyDanglingPolicy(transitionMatrix, danglingIndices, options) 
  *
  * @throws {Error} With `code === 'ERR_DANGLING_POLICY_UNDECIDED'` when no policy
  *   is selected, with a message pointing at the ADR.
+ * @throws {TypeError} If the policy is a string that is not in
+ *   `DANGLING_POLICY_OPTIONS` (for example the removed `"teleport"` option).
  */
 export function assertDanglingPolicyDecided(options) {
-  if (!options || !options.danglingPolicy) {
+  if (!options || options.danglingPolicy === null || options.danglingPolicy === undefined) {
     const error = new Error(
       'Dangling-page policy is not decided. Choose one of DANGLING_POLICY_OPTIONS ' +
         'and set `danglingPolicy` before running the engine; see ' +
@@ -84,5 +93,11 @@ export function assertDanglingPolicyDecided(options) {
     error.code = 'ERR_DANGLING_POLICY_UNDECIDED';
     throw error;
   }
+
+  const known = DANGLING_POLICY_OPTIONS.some((option) => option.id === options.danglingPolicy);
+  if (!known) {
+    throw new TypeError(`Unknown danglingPolicy: ${String(options.danglingPolicy)}.`);
+  }
+
   return true;
 }

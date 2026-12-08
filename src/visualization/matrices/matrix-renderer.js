@@ -1,8 +1,9 @@
 /**
  * Matrix renderer.
  *
- * Turns a numeric matrix into an accessible table. It receives matrices from
- * the service layer and never builds them.
+ * Turns a numeric matrix into an accessible table. The controller obtains the
+ * matrix through `services/pagerank-service.js` and passes it down through the
+ * matrix panel; this module never imports the service or the math layer.
  *
  * @module visualization/matrices/matrix-renderer
  */

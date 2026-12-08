@@ -36,10 +36,10 @@ export function vectorL1Distance(previous, next) {
  * @param {number[]} previous - Vector at iteration `k`.
  * @param {number[]} next - Vector at iteration `k + 1`.
  * @param {object} options - Convergence options.
- * @param {number} options.tolerance - Maximum accepted L1 distance.
+ * @param {number} options.tolerance - Maximum accepted L1 distance, in (0, 1).
  * @returns {boolean} True when `vectorL1Distance(previous, next) <= tolerance`.
  *
- * @throws {RangeError} If `tolerance` is not a positive number.
+ * @throws {RangeError} If `tolerance` is not a number in (0, 1).
  * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
  *
  * TODO: Implement in roadmap phase 6.
@@ -51,11 +51,17 @@ export function hasConverged(previous, next, options) {
 /**
  * Decides whether the hard iteration cap has been reached.
  *
- * @param {number} iterationCount - Iterations already performed, counting from 1.
- * @param {number} maxIterations - Configured cap.
+ * The first check of every run happens before any iteration has been performed,
+ * so `iterationCount === 0` is valid and must return `false` (for any cap of at
+ * least 1) instead of throwing.
+ *
+ * @param {number} iterationCount - Iterations already completed, starting at 0
+ *   for the initial vector.
+ * @param {number} maxIterations - Configured cap, a positive integer.
  * @returns {boolean} True when `iterationCount >= maxIterations`.
  *
- * @throws {RangeError} If either argument is not a positive integer.
+ * @throws {RangeError} If `iterationCount` is not a non-negative integer, or
+ *   `maxIterations` is not a positive integer.
  * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
  *
  * TODO: Implement in roadmap phase 6.

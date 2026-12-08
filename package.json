@@ -3,8 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Interactive educational web application demonstrating PageRank through linear algebra. Boilerplate only: the algorithm is not implemented yet.",
+  "description": "Interactive educational web application that explains PageRank through linear algebra.",
   "license": "MIT",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

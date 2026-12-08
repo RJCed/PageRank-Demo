@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const SRC_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../src');
+const PROJECT_ROOT = resolve(SRC_ROOT, '..');
 
 /**
  * Lists every JavaScript file under a directory, recursively.
@@ -23,36 +24,116 @@ function listJsFiles(directory) {
 }
 
 /**
- * Reads the import specifiers of a module.
+ * Removes line and block comments while leaving string literals intact.
+ *
+ * A naive regex over the raw source reports commented-out imports as
+ * violations and misses nothing useful, so the scanner tracks comments and
+ * quotes explicitly. Template literals are copied as-is; the project does not
+ * build import specifiers inside `${}` expressions.
+ *
+ * @param {string} source - Module source text.
+ * @returns {string} Source without comments, with newlines preserved.
+ */
+function stripComments(source) {
+  let output = '';
+  let index = 0;
+
+  while (index < source.length) {
+    const character = source[index];
+    const next = source[index + 1];
+
+    if (character === '/' && next === '/') {
+      index += 2;
+      while (index < source.length && source[index] !== '\n') {
+        index += 1;
+      }
+      continue;
+    }
+
+    if (character === '/' && next === '*') {
+      index += 2;
+      while (index < source.length && !(source[index] === '*' && source[index + 1] === '/')) {
+        if (source[index] === '\n') {
+          output += '\n';
+        }
+        index += 1;
+      }
+      index += 2;
+      continue;
+    }
+
+    if (character === '"' || character === "'" || character === '`') {
+      const quote = character;
+      output += character;
+      index += 1;
+      while (index < source.length) {
+        output += source[index];
+        if (source[index] === '\\') {
+          output += source[index + 1] ?? '';
+          index += 2;
+          continue;
+        }
+        if (source[index] === quote) {
+          index += 1;
+          break;
+        }
+        index += 1;
+      }
+      continue;
+    }
+
+    output += character;
+    index += 1;
+  }
+
+  return output;
+}
+
+/**
+ * Reads the import, re-export and dynamic-import specifiers of a module.
+ *
+ * Static multi-line imports are found because the whole source is scanned, not
+ * one line at a time. Comments are removed first; dynamic `import('...')` is
+ * included so a lazily loaded module cannot cross a layer unnoticed.
+ *
+ * JSDoc `import('...')` type references are not runtime dependencies and are
+ * intentionally ignored. The domain layer still avoids them, so the documented
+ * direction stays true by inspection as well as at runtime.
  *
  * @param {string} source - Module source text.
  * @returns {string[]} Import and re-export specifiers.
  */
 function readImportSpecifiers(source) {
-  const specifiers = [];
-  for (const line of source.split('\n')) {
-    const fromClause = line.match(/\bfrom\s+['"]([^'"]+)['"]/);
-    if (fromClause) {
-      specifiers.push(fromClause[1]);
-      continue;
-    }
-    const sideEffect = line.match(/^\s*import\s+['"]([^'"]+)['"]/);
-    if (sideEffect) {
-      specifiers.push(sideEffect[1]);
+  const code = stripComments(source);
+  const specifiers = new Set();
+  const patterns = [
+    /\bfrom\s*(['"])([^'"]+)\1/g,
+    /\bimport\s*(['"])([^'"]+)\1/g,
+    /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g,
+  ];
+
+  for (const pattern of patterns) {
+    for (const match of code.matchAll(pattern)) {
+      specifiers.add(match[2]);
     }
   }
-  return specifiers;
+
+  return [...specifiers];
 }
 
 /**
- * Resolves a relative import to a path relative to `src/`, keeping the leading
- * layer name, for example `math/pagerank/iteration.js`.
+ * Resolves an import to a path relative to `src/`, keeping the leading layer
+ * name, for example `math/pagerank/iteration.js`.
  *
  * @param {string} file - Absolute importer path.
  * @param {string} specifier - Import specifier as written.
- * @returns {string|null} Relative path, or null for bare and asset specifiers.
+ * @returns {string|null} Relative path, or null for bare, external and
+ *   unresolvable specifiers.
  */
 function resolveLayer(file, specifier) {
+  if (specifier.startsWith('/src/')) {
+    return relative(SRC_ROOT, join(PROJECT_ROOT, specifier.slice(1))).split('\\').join('/');
+  }
   if (!specifier.startsWith('.')) {
     return null;
   }
@@ -118,9 +199,23 @@ describe('architectural boundaries', () => {
     expect(findLayerViolations('config/', layers)).toEqual([]);
   });
 
+  it('detects dynamic imports and ignores commented-out imports', () => {
+    const source = [
+      "// import { forbidden } from '../services/forbidden.js';",
+      "/* import { alsoForbidden } from '../ui/forbidden.js'; */",
+      "const lazy = await import('../math/pagerank/ranking.js');",
+      "import { real } from '../domain/graph/graph-model.js';",
+    ].join('\n');
+
+    expect(readImportSpecifiers(source).sort()).toEqual([
+      '../domain/graph/graph-model.js',
+      '../math/pagerank/ranking.js',
+    ]);
+  });
+
   it('every module uses named exports only', () => {
     const defaultExports = listJsFiles(SRC_ROOT)
-      .filter((file) => /^\s*export\s+default\b/m.test(readFileSync(file, 'utf8')))
+      .filter((file) => /^\s*export\s+default\b/m.test(stripComments(readFileSync(file, 'utf8'))))
       .map((file) => relative(SRC_ROOT, file).split('\\').join('/'));
 
     expect(defaultExports).toEqual([]);

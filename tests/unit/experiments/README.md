@@ -15,6 +15,7 @@ measurable change in the ranking.
 | Iteration limit vs tolerance | Both stop correctly; a run stopped by `max-iterations` reports `converged: false`. |
 | Missing results | `ERR_EXPERIMENTS_NOT_RUN`, never a silent zero. |
 | Different node sets | `ERR_NODE_SET_MISMATCH`. |
+| Different recorded options | `ERR_OPTIONS_MISMATCH`; never compare a 0.85 run with a 0.9 run. |
 
 ## Timing and tolerance rules
 

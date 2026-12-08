@@ -70,7 +70,7 @@ colours, spacing or durations.
 | `--color-border` | `#22303d` | Panel and cell borders |
 | `--color-text` | `#e7eef6` | Primary text |
 | `--color-text-muted` | `#9fb0c0` | Descriptions, labels |
-| `--color-text-subtle` | `#6d8092` | Placeholder text, meta |
+| `--color-text-subtle` | `#7b8ea1` | Placeholder text, meta. 4.83:1 on `--color-surface-raised`, so it passes WCAG AA for normal text. |
 | `--color-accent` / `--color-accent-strong` | `#4cc9b0` / `#74e6c8` | Scores, current iteration, focus |
 | `--color-accent-secondary` | `#7c9cf5` | Comparison series, second experiment |
 | `--color-warning` | `#e8b44a` | Dangling page, cap reached |

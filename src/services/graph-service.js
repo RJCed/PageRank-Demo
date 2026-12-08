@@ -15,10 +15,12 @@ import { notImplemented } from '../utils/not-implemented.js';
  */
 
 /**
- * Creates a validated graph from a plain data specification.
+ * Creates a structurally validated graph from a plain data specification.
  *
  * Intended for loading a JSON experiment file from `src/data/experiments/`
- * without spreading validation logic into the UI.
+ * without spreading validation logic into the UI. The 6-8 page project scope is
+ * checked by `validateProjectScope` when the graph becomes an experiment, not
+ * here, so documentation and unit-test graphs can stay small.
  *
  * @param {object} spec - Raw data.
  * @param {Array<{id: string, label: string, url?: string}>} spec.nodes - Pages.

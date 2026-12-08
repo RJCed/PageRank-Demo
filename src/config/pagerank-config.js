@@ -28,6 +28,16 @@ export const DEFAULT_DAMPING_FACTOR = 0.85;
 export const DEFAULT_MAX_ITERATIONS = 100;
 
 /**
+ * Largest iteration count accepted by {@link resolvePagerankOptions}.
+ *
+ * A browser tab cannot usefully run more iterations than this, and an
+ * unbounded integer would let a typo freeze the page.
+ *
+ * @type {number}
+ */
+export const MAX_ALLOWED_ITERATIONS = 10000;
+
+/**
  * L1 distance between consecutive PageRank vectors below which the iteration
  * is considered converged.
  *
@@ -37,7 +47,7 @@ export const DEFAULT_TOLERANCE = 1e-9;
 
 /**
  * The two supported stopping criteria. Both must remain available: the
- * educational UI shows divergence between a fixed limit and a tolerance.
+ * educational UI shows the difference between a fixed limit and a tolerance.
  *
  * @type {Readonly<{ ITERATIONS: 'iterations', TOLERANCE: 'tolerance' }>}
  */
@@ -53,6 +63,11 @@ export const CONVERGENCE_MODE = Object.freeze({
  * and therefore every published score, so it is recorded as a decision to make
  * before phase 4 of the roadmap. See `docs/decisions/0002-dangling-page-policy.md`.
  *
+ * Only genuinely different strategies are listed. A "teleport" column filled
+ * with the project's teleportation vector would be identical to `uniform`,
+ * because that vector is `1/n` in this project, so it is not offered as a
+ * separate choice.
+ *
  * @type {ReadonlyArray<Readonly<{ id: string, label: string, summary: string }>>}
  */
 export const DANGLING_POLICY_OPTIONS = Object.freeze([
@@ -67,20 +82,27 @@ export const DANGLING_POLICY_OPTIONS = Object.freeze([
     label: 'Link to itself',
     summary: 'A dangling page keeps the surfer on the page, so its column becomes a unit vector.',
   }),
-  Object.freeze({
-    id: 'teleport',
-    label: 'Teleport',
-    summary:
-      'Dangling columns are replaced by the teleportation vector, which is the classical Google matrix treatment.',
-  }),
+]);
+
+/**
+ * Keys accepted by {@link resolvePagerankOptions}.
+ *
+ * @type {ReadonlyArray<string>}
+ */
+const OPTION_KEYS = Object.freeze([
+  'dampingFactor',
+  'maxIterations',
+  'tolerance',
+  'convergenceMode',
+  'danglingPolicy',
 ]);
 
 /**
  * Default options passed to the PageRank engine.
  *
- * `danglingPolicy` is intentionally `null`: the interface refuses to run until
- * the strategy is decided, which keeps an undocumented mathematical choice out
- * of the codebase.
+ * `danglingPolicy` is intentionally `null`: the engine refuses to run until the
+ * strategy is decided, which keeps an undocumented mathematical choice out of
+ * the codebase.
  *
  * @type {Readonly<{
  *   dampingFactor: number,
@@ -101,21 +123,44 @@ export const PAGERANK_DEFAULTS = Object.freeze({
 /**
  * Merges caller overrides into the default PageRank options.
  *
+ * Only the five documented keys are copied into the result. Unknown keys are
+ * rejected instead of being spread through silently, so a typo such as
+ * `damping: 0.5` cannot produce a validated-looking object that ignores the
+ * value. A key set to `undefined` is treated as absent, which lets callers pass
+ * a partially filled form object safely.
+ *
  * This performs configuration merging only; it does not run any mathematics.
  *
  * @param {object} [overrides] - Partial option set.
  * @param {number} [overrides.dampingFactor] - Must satisfy 0 <= d < 1.
- * @param {number} [overrides.maxIterations] - Positive integer.
- * @param {number} [overrides.tolerance] - Positive number.
+ * @param {number} [overrides.maxIterations] - Integer in [1, {@link MAX_ALLOWED_ITERATIONS}].
+ * @param {number} [overrides.tolerance] - Number in (0, 1). L1 distances are at
+ *   most 2, so a larger tolerance would "converge" before the first check.
  * @param {string} [overrides.convergenceMode] - One of {@link CONVERGENCE_MODE} values.
  * @param {string|null} [overrides.danglingPolicy] - One of {@link DANGLING_POLICY_OPTIONS} ids.
  * @returns {Readonly<object>} A complete, frozen option set.
  *
  * @throws {RangeError} If a value is outside its documented range.
- * @throws {TypeError} If a value has the wrong type or an unknown mode.
+ * @throws {TypeError} If a value has the wrong type, an unknown option key is
+ *   present, or an unknown mode/policy is requested.
  */
 export function resolvePagerankOptions(overrides = {}) {
-  const options = { ...PAGERANK_DEFAULTS, ...overrides };
+  if (overrides === null || typeof overrides !== 'object' || Array.isArray(overrides)) {
+    throw new TypeError('PageRank options must be a plain object.');
+  }
+
+  for (const key of Object.keys(overrides)) {
+    if (!OPTION_KEYS.includes(key)) {
+      throw new TypeError(`Unknown PageRank option: ${key}.`);
+    }
+  }
+
+  const options = { ...PAGERANK_DEFAULTS };
+  for (const key of OPTION_KEYS) {
+    if (overrides[key] !== undefined) {
+      options[key] = overrides[key];
+    }
+  }
 
   if (typeof options.dampingFactor !== 'number') {
     throw new TypeError('dampingFactor must be a number.');
@@ -129,11 +174,14 @@ export function resolvePagerankOptions(overrides = {}) {
   if (!Number.isInteger(options.maxIterations) || options.maxIterations < 1) {
     throw new RangeError('maxIterations must be a positive integer.');
   }
+  if (options.maxIterations > MAX_ALLOWED_ITERATIONS) {
+    throw new RangeError(`maxIterations must not exceed ${MAX_ALLOWED_ITERATIONS}.`);
+  }
   if (typeof options.tolerance !== 'number') {
     throw new TypeError('tolerance must be a number.');
   }
-  if (!(options.tolerance > 0)) {
-    throw new RangeError('tolerance must be a positive number.');
+  if (!(options.tolerance > 0 && options.tolerance < 1)) {
+    throw new RangeError('tolerance must be in the interval (0, 1).');
   }
   if (!Object.values(CONVERGENCE_MODE).includes(options.convergenceMode)) {
     throw new TypeError(`Unknown convergenceMode: ${String(options.convergenceMode)}.`);

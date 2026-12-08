@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   DEFAULT_DAMPING_FACTOR,
@@ -12,10 +12,11 @@ import { multiplyMatrixVector } from '../../src/math/operations/matrix-vector-mu
 import { pagerankStep } from '../../src/math/pagerank/iteration.js';
 import { computePageRank } from '../../src/math/pagerank/pagerank-engine.js';
 import { createGraph, getNodeIds } from '../../src/domain/graph/graph-model.js';
-import { validateGraph } from '../../src/domain/graph/graph-validation.js';
-import { createExperiment } from '../../src/domain/experiments/experiment-model.js';
+import { validateGraph, validateProjectScope } from '../../src/domain/graph/graph-validation.js';
+import { createExperiment, withResults } from '../../src/domain/experiments/experiment-model.js';
 import { compareExperiments } from '../../src/services/experiment-service.js';
-import { createAppState } from '../../src/app/app-state.js';
+import { buildMatrixView } from '../../src/services/pagerank-service.js';
+import { INITIAL_STATE, createAppState } from '../../src/app/app-state.js';
 
 describe('configuration', () => {
   it('fixes the damping factor at 0.85', () => {
@@ -32,6 +33,10 @@ describe('configuration', () => {
 
   it('accepts a decided policy and rejects unknown ones', () => {
     expect(assertDanglingPolicyDecided({ danglingPolicy: 'uniform' })).toBe(true);
+    expect(assertDanglingPolicyDecided({ danglingPolicy: 'self-link' })).toBe(true);
+    expect(() => assertDanglingPolicyDecided({ danglingPolicy: 'teleport' })).toThrowError(
+      TypeError,
+    );
     expect(() => resolvePagerankOptions({ danglingPolicy: 'invented' })).toThrowError(TypeError);
   });
 
@@ -53,23 +58,39 @@ describe('configuration', () => {
   it('rejects out-of-range options', () => {
     expect(() => resolvePagerankOptions({ dampingFactor: 1 })).toThrowError(RangeError);
     expect(() => resolvePagerankOptions({ maxIterations: 0 })).toThrowError(RangeError);
+    expect(() => resolvePagerankOptions({ maxIterations: 10001 })).toThrowError(RangeError);
     expect(() => resolvePagerankOptions({ tolerance: 0 })).toThrowError(RangeError);
+    expect(() => resolvePagerankOptions({ tolerance: 2 })).toThrowError(RangeError);
     expect(() => resolvePagerankOptions({ convergenceMode: 'guess' })).toThrowError(TypeError);
+  });
+
+  it('rejects unknown option keys instead of spreading them through', () => {
+    expect(() => resolvePagerankOptions({ damping: 0.5 })).toThrowError(TypeError);
+    expect(() => resolvePagerankOptions(null)).toThrowError(TypeError);
+  });
+
+  it('treats undefined as absent, so a partial form object is safe', () => {
+    const options = resolvePagerankOptions({ dampingFactor: undefined });
+    expect(options.dampingFactor).toBe(PAGERANK_DEFAULTS.dampingFactor);
+    expect(options.danglingPolicy).toBeNull();
   });
 });
 
 describe('math engine interfaces', () => {
   const placeholders = [
     ['buildAdjacencyMatrix', () => buildAdjacencyMatrix(null, [])],
-    ['buildTransitionMatrix', () => buildTransitionMatrix(null, [], {})],
+    ['buildTransitionMatrix', () => buildTransitionMatrix(null, [])],
     ['multiplyMatrixVector', () => multiplyMatrixVector([], [])],
     ['pagerankStep', () => pagerankStep([], [], {})],
     ['computePageRank', () => computePageRank(null)],
     ['createGraph', () => createGraph([], [])],
     ['getNodeIds', () => getNodeIds(null)],
     ['validateGraph', () => validateGraph(null)],
+    ['validateProjectScope', () => validateProjectScope(null)],
     ['createExperiment', () => createExperiment({})],
+    ['withResults', () => withResults({}, {})],
     ['compareExperiments', () => compareExperiments([])],
+    ['buildMatrixView', () => buildMatrixView(null)],
   ];
 
   it.each(placeholders)('%s fails loudly instead of returning a fake value', (name, call) => {
@@ -91,6 +112,42 @@ describe('application state', () => {
     expect(state.getState().graph).toBeNull();
     expect(state.getState().experiments).toEqual([]);
     expect(state.getState().status).toBe('boilerplate');
+    expect(state.getState().currentVector).toBeNull();
+    expect(state.getState().scores).toBeNull();
+    expect(state.getState().matrixView).toBeNull();
+  });
+
+  it('gives every store its own arrays and freezes its snapshots', () => {
+    const first = createAppState();
+    const second = createAppState();
+
+    expect(first.getState().experiments).not.toBe(second.getState().experiments);
+    expect(first.getState().experiments).not.toBe(INITIAL_STATE.experiments);
+    expect(Object.isFrozen(first.getState())).toBe(true);
+    expect(Object.isFrozen(first.getState().experiments)).toBe(true);
+    expect(() => first.getState().experiments.push({ id: 'leak' })).toThrowError(TypeError);
+
+    const source = [0.5, 0.5];
+    const third = createAppState({ currentVector: source });
+    source[0] = 0.9;
+    expect(third.getState().currentVector).toEqual([0.5, 0.5]);
+  });
+
+  it('isolates a throwing listener so later listeners still run', () => {
+    const state = createAppState();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const seen = [];
+
+    state.subscribe(() => {
+      throw new Error('panel exploded');
+    });
+    state.subscribe((current) => seen.push(current.iterationIndex));
+
+    expect(() => state.update({ iterationIndex: 4 })).not.toThrow();
+    expect(seen).toEqual([4]);
+    expect(errorSpy).toHaveBeenCalledOnce();
+
+    errorSpy.mockRestore();
   });
 
   it('notifies subscribers and allows unsubscribing', () => {
@@ -108,5 +165,13 @@ describe('application state', () => {
 
   it('rejects a non-function subscriber', () => {
     expect(() => createAppState().subscribe('nope')).toThrowError(TypeError);
+  });
+
+  it('ignores undefined patch fields and rejects non-object patches', () => {
+    const state = createAppState();
+    state.update({ iterationIndex: 2 });
+    state.update({ iterationIndex: undefined });
+    expect(state.getState().iterationIndex).toBe(2);
+    expect(() => state.update(null)).toThrowError(TypeError);
   });
 });

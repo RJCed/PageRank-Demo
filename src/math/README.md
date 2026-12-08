@@ -26,9 +26,9 @@ The single source of truth is [`docs/mathematical-conventions.md`](../../docs/ma
 | File | Responsibility | Roadmap phase |
 | --- | --- | --- |
 | `matrices/adjacency-matrix.js` | Turn the graph into a 0/1 adjacency matrix. | 2 |
-| `matrices/transition-matrix.js` | Turn the adjacency matrix into a column-stochastic matrix; assert the column-sum invariant. | 2 |
+| `matrices/transition-matrix.js` | Turn the adjacency matrix into the **raw** transition matrix (`1/outdegree`; dangling columns zero); assert the column-sum invariant. | 2 |
 | `vectors/probability-vector.js` | Uniform / teleportation vectors, normalisation, probability invariant. | 3 |
-| `pagerank/dangling-pages.js` | Find pages without outgoing links and apply the chosen policy. **Policy undecided.** | 4 |
+| `pagerank/dangling-pages.js` | Find pages without outgoing links and repair the raw dangling columns with the chosen policy. **Policy undecided.** | 4 |
 | `operations/matrix-vector-multiplication.js` | Multiply a matrix by a column vector. | 2 |
 | `pagerank/iteration.js` | One damped PageRank step `r = d·M·r + (1-d)·v`. | 5 |
 | `pagerank/convergence.js` | Distance, tolerance test, iteration-limit test. | 6 |

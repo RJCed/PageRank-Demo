@@ -35,8 +35,9 @@ import { notImplemented } from '../../utils/not-implemented.js';
  * ranking in the application. Never sort, filter or reorder `nodes` implicitly.
  *
  * @typedef {object} WebGraph
- * @property {GraphNode[]} nodes - Pages in canonical index order. Must contain
- *   between 6 and 8 entries for the project's required scope.
+ * @property {GraphNode[]} nodes - Pages in canonical index order. Structurally
+ *   any number from 1 upwards; the assignment's 6-8 page scope is checked
+ *   separately by `validateProjectScope`.
  * @property {GraphEdge[]} edges - Directed hyperlinks. Self-links are allowed;
  *   duplicate edges with the same source and target are not.
  */
@@ -51,7 +52,9 @@ import { notImplemented } from '../../utils/not-implemented.js';
  * @throws {TypeError} If `nodes` or `edges` are not arrays.
  * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
  *
- * TODO: Implement in roadmap phase 1. Delegate the rules to `graph-validation.js`.
+ * TODO: Implement in roadmap phase 1. Delegate the structural rules to
+ * `validateGraph`; do not enforce the 6-8 page project scope here, because
+ * documentation and unit tests use smaller graphs.
  */
 export function createGraph(nodes, edges) {
   throw notImplemented('createGraph');

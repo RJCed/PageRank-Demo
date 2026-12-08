@@ -17,8 +17,8 @@ No graph test exists yet. These tests define the validation contract that
 
 | Test | Expected |
 | --- | --- |
-| 6, 7 and 8 pages | `valid: true` with an empty `issues` array. |
-| 5 or 9 pages | `valid: false`, code `NODE_COUNT_OUT_OF_RANGE`. |
+| 2, 6, 7 and 8 pages | `validateGraph` is `valid: true` with an empty `issues` array (structure only). |
+| 5 or 9 pages | `validateProjectScope` is `valid: false`, code `NODE_COUNT_OUT_OF_SCOPE`; `validateGraph` still accepts them when the rest is well formed. |
 | Duplicate node id | `valid: false`, code `DUPLICATE_NODE_ID`, `field` names the node. |
 | Edge with unknown `source` or `target` | `valid: false`, code `UNKNOWN_NODE`, `field` names the edge. |
 | Duplicate edge | `valid: false`, code `DUPLICATE_EDGE`. |
@@ -31,12 +31,14 @@ No graph test exists yet. These tests define the validation contract that
 
 | Test | Expected |
 | --- | --- |
-| `createExperiment` | All result fields are `null`, graph copied. |
+| `createExperiment` | All result fields are `null`, graph copied, `changes` copied or `null`. |
 | `withResults` | Returns a new object; the input experiment is unchanged. |
 | Missing `id` / `name` / `description` | `TypeError`. |
 | `validateExperiment` with `scores` but no `nodeIds` | `valid: false`, code `MISSING_NODE_IDS`. |
+| `validateExperiment` with `scores` but `options: null` | `valid: false`, code `MISSING_OPTIONS`. |
 | Scores length mismatch | `valid: false`, code `SCORE_LENGTH_MISMATCH`. |
 | Ranking with duplicate ranks | `valid: false`, code `INVALID_RANKING`. |
 | `validateExperimentSet` with 2 or 4 experiments | `valid: false`, code `EXPERIMENT_COUNT`. |
 | Two baselines / no baseline | `valid: false`, code `BASELINE_COUNT`. |
 | Experiments with different node orders | `valid: false`, code `NODE_ORDER_MISMATCH`. |
+| Experiments with different recorded options | `valid: false`, code `OPTIONS_MISMATCH`. |

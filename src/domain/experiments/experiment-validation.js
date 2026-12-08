@@ -17,9 +17,15 @@ import { notImplemented } from '../../utils/not-implemented.js';
  * Rules that must hold:
  * - `id` and `name` are non-empty strings.
  * - `description` is a non-empty string.
- * - `graph` passes `validateGraph`.
+ * - `graph` passes `validateGraph` and `validateProjectScope` (6-8 pages).
  * - If `scores` is present, `nodeIds` is present, its length equals
  *   `scores.length` and it matches the graph's node order.
+ * - If `changes` is present, it is `{ add, remove }` with an array in each field
+ *   and every endpoint exists in the graph.
+ * - If `scores` is present, `options` is present: a result without the options
+ *   that produced it cannot be compared honestly.
+ * - `options`, when present, has the five resolved fields with the documented
+ *   types and is identical across all experiments in a set.
  * - If `ranking` is present, it contains exactly one entry per node and its
  *   `rank` values are unique and consecutive starting at 1.
  * - If `iterationHistory` is present, every vector has `scores.length` entries.
@@ -45,6 +51,9 @@ export function validateExperiment(experiment) {
  *   scores are not comparable.
  * - Exactly one experiment is identifiable as the baseline (documented
  *   convention: id `"baseline"`).
+ * - Every score-bearing experiment records the same resolved `options` object;
+ *   comparing runs with different damping factors or stopping criteria is
+ *   invalid.
  *
  * @param {Experiment[]} experiments - Experiments to validate.
  * @returns {ValidationResult} All issues found; never throws for invalid input.

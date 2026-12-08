@@ -18,9 +18,12 @@ sum to 0, which breaks the defining invariant of a column-stochastic matrix: the
 probability vector stops summing to 1 and drains on every iteration. Every published
 score then depends on an undocumented guess.
 
-The choice is therefore mathematical, not cosmetic: the three standard repairs give
-**different rankings** for the same network. It must be made once, recorded, and
-shown in the interface.
+The choice is therefore mathematical, not cosmetic: the two repairs below give
+**different rankings** for the same network. A third textbook repair -- replacing
+the column with the teleportation vector `v` -- is not offered as a separate
+option, because this project's `v` is uniform (`1/n`), which makes it numerically
+identical to option A. It would only differ with a non-uniform `v`, which is out
+of scope. The decision must be made once, recorded, and shown in the interface.
 
 ## Options
 
@@ -42,15 +45,14 @@ The dead-end page keeps the surfer: `M[j][j] = 1`, other entries `0`.
   grows in a way that can look like a bug.
 - Easy to demonstrate the sink behaviour interactively.
 
-### C. Teleport (`teleport`)
+### Rejected as a separate option: teleport (`teleport`)
 
-Replace the dangling column with the teleportation vector `v`.
-
-- Equivalent to "a dead end forces a teleport"; closest to the classical treatment
-  of the Google matrix.
-- Keeps the matrix column-stochastic and composes cleanly with the damping formula.
-- Blurs the distinction between the link structure and the teleport term, which is
-  slightly harder to explain to a beginner.
+Replacing the dangling column with the teleportation vector `v` is the classical
+Google-matrix treatment. In this project `v` is uniform, so the column becomes
+`1/n` -- exactly option A. Listing it separately would show the student two menu
+entries that produce identical rankings, and a phase-4 test could not tell them
+apart. A genuinely distinct teleport policy would require a non-uniform `v` and a
+new ADR.
 
 ## Decision drivers
 
@@ -67,15 +69,16 @@ Replace the dangling column with the teleportation vector `v`.
 
 - `PAGERANK_DEFAULTS.danglingPolicy` is `null`;
 - `assertDanglingPolicyDecided` throws `ERR_DANGLING_POLICY_UNDECIDED`;
-- `buildTransitionMatrix` requires an explicit `danglingPolicy`;
-- `applyDanglingPolicy` is unimplemented.
+- `buildTransitionMatrix(graph, nodeIds)` returns the raw matrix and leaves
+  dangling columns all zeros, so it does not choose anything;
+- `applyDanglingPolicy` is the single owner of the repair and is unimplemented.
 
 Nothing in the code, the tests or the data may assume a policy until this section is
 filled in.
 
 ## How to accept this decision
 
-1. Choose one id from `DANGLING_POLICY_OPTIONS` (`uniform`, `self-link`, `teleport`).
+1. Choose one id from `DANGLING_POLICY_OPTIONS` (`uniform` or `self-link`).
 2. Record it here: change the status to Accepted, set the chosen option, add one
    sentence of justification.
 3. Set it explicitly where runs are configured (experiment data or run options) — not

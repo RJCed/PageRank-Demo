@@ -7,12 +7,26 @@
 import { notImplemented } from '../../utils/not-implemented.js';
 
 /**
+ * One ranking row consumed by the chart.
+ *
+ * Structurally mirrors `RankingEntry` from `math/pagerank/ranking.js`.
+ * Redeclared here because the visualization layer must not import math, not even
+ * through a JSDoc type reference.
+ *
+ * @typedef {object} RankingRow
+ * @property {string} nodeId
+ * @property {number} index
+ * @property {number} score
+ * @property {number} rank
+ */
+
+/**
  * Creates a ranking bar chart.
  *
  * @param {HTMLElement} container - Element that receives the chart.
  * @param {object} [options] - Chart options.
  * @returns {{
- *   update: (ranking: import('../../math/pagerank/ranking.js').RankingEntry[]) => void,
+ *   update: (ranking: RankingRow[]) => void,
  *   destroy: () => void
  * }} Chart handle.
  *

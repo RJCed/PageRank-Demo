@@ -1,5 +1,5 @@
 /**
- * Column-stochastic transition matrix construction and its invariant.
+ * Transition matrix construction and its invariant.
  *
  * @module math/matrices/transition-matrix
  */
@@ -7,7 +7,7 @@
 import { notImplemented } from '../../utils/not-implemented.js';
 
 /**
- * Builds the column-stochastic transition matrix `M` of a web graph.
+ * Builds the raw transition matrix `M` of a web graph.
  *
  * Convention, used everywhere in this project: `M[i][j]` is the probability of
  * moving from webpage `j` to webpage `i`. Outgoing links are therefore columns,
@@ -16,27 +16,29 @@ import { notImplemented } from '../../utils/not-implemented.js';
  *     M[i][j] = 1 / outdegree(j)   if j links to i
  *     M[i][j] = 0                  otherwise
  *
- * Every column sums to 1. Dangling pages (outdegree 0) have an undefined column
- * under this definition, which is why the dangling-page policy must be supplied
- * explicitly.
+ * This function deliberately does NOT handle dangling pages. A page with
+ * `outdegree === 0` has no defined distribution, so its column is left as all
+ * zeros. The result is therefore only column-stochastic when the graph has no
+ * dangling pages. `applyDanglingPolicy` in `math/pagerank/dangling-pages.js` is
+ * the single owner of that repair, and `computePageRank` calls it next.
+ *
+ * Keeping the raw matrix matters for the interface: the matrix panel can show
+ * the zero column and explain why the policy exists, instead of hiding it.
  *
  * @param {import('../../domain/graph/graph-model.js').WebGraph} graph - Graph to convert.
  * @param {string[]} nodeIds - Canonical node order, identical to the order used
  *   for vectors and rankings.
- * @param {object} options - Required construction options.
- * @param {string} options.danglingPolicy - Strategy id from
- *   `DANGLING_POLICY_OPTIONS` in `src/config/pagerank-config.js`. Must not be
- *   `null`; the policy is an undecided design decision.
- * @returns {number[][]} Square `n x n` matrix whose columns each sum to 1 within
- *   floating-point tolerance.
+ * @returns {number[][]} Square `n x n` matrix. Non-dangling columns sum to 1;
+ *   dangling columns are all zeros.
  *
- * @throws {Error} `ERR_DANGLING_POLICY_UNDECIDED` when no policy is supplied.
- * @throws {RangeError} If a page index falls outside `nodeIds`.
+ * @throws {TypeError} If `nodeIds` is not an array of unique strings.
+ * @throws {RangeError} If `nodeIds` does not describe exactly the graph's nodes.
  * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
  *
- * TODO: Implement in roadmap phase 2, after the dangling-page policy is decided.
+ * TODO: Implement in roadmap phase 2. Leave dangling columns zero; do not read
+ * `danglingPolicy` here.
  */
-export function buildTransitionMatrix(graph, nodeIds, options) {
+export function buildTransitionMatrix(graph, nodeIds) {
   throw notImplemented('buildTransitionMatrix');
 }
 
@@ -44,7 +46,9 @@ export function buildTransitionMatrix(graph, nodeIds, options) {
  * Checks the defining invariant of a transition matrix: every column sums to 1
  * and no entry is negative.
  *
- * Intended for tests and for the debugging view, not for the iteration loop.
+ * A raw matrix from {@link buildTransitionMatrix} is not column-stochastic when
+ * the graph contains dangling pages. That is expected: call this function after
+ * the policy has been applied.
  *
  * @param {number[][]} matrix - Candidate transition matrix.
  * @param {number} [epsilon=1e-12] - Allowed absolute error per column.

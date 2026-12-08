@@ -11,7 +11,10 @@ rows**.
 - A page is a node with a unique string `id` and a display `label`.
 - A hyperlink is a directed edge `{ source, target }`; `source` contains the link.
 - Self-links are allowed. Duplicate `(source, target)` pairs are not.
-- Scope: 6 to 8 pages.
+- The assignment's published networks have 6 to 8 pages. Structural validation
+  (`validateGraph`) accepts any number from 1 upwards; the 6-8 rule lives in
+  `validateProjectScope` and applies to the three experiments, not to the
+  two-page worked examples used in documentation and unit tests.
 - **Canonical order** is the order of `graph.nodes`. It defines matrix indices,
   vector entries and ranking ties for the whole application. It is obtained once
   through `getNodeIds(graph)` and passed explicitly to every function; nothing
@@ -83,9 +86,15 @@ M[i][j] = 1 / outdegree(j)   if j links to i
 M[i][j] = 0                  otherwise
 ```
 
+`buildTransitionMatrix` returns the **raw** matrix: a dangling page has no
+outgoing link, so its column is all zeros. The raw matrix is therefore
+column-stochastic only when the graph has no dangling page. `applyDanglingPolicy`
+is the only function that repairs those columns, and the result is the matrix
+used by the iteration.
+
 Consequences, which must be asserted in tests:
 
-- **Every column sums to 1** (within `1e-12`).
+- After the dangling policy, **every column sums to 1** (within `1e-12`).
 - Every entry is non-negative.
 - Column `j` describes where a surfer on page `j` can go next; row `i` collects
   the probability of arriving at page `i`.
@@ -147,13 +156,20 @@ This is an **undecided design decision**, recorded in
 | --- | --- | --- |
 | `uniform` | `M[i][j] = 1/n` for all `i` | Surfer jumps to a uniformly random page. Keeps `M` stochastic; slightly flattens scores. |
 | `self-link` | `M[j][j] = 1`, all other entries `0` | Surfer stays on the page. Keeps `M` stochastic; entrenches dangling pages. |
-| `teleport` | Replace the column with `v` | Equivalent to teleporting from that page. Keeps `M` stochastic; closest to the classical Google-matrix treatment. |
+
+`teleport` is not a third option here. It would replace the column with the
+teleportation vector `v`, and this project's `v` is uniform (`1/n`), so the result
+would be numerically identical to `uniform`. A distinct teleport policy would
+require a non-uniform `v`, which is out of scope.
 
 Rules that hold whichever option is chosen:
 
-- The policy is applied to create a valid matrix; it is never ignored.
-- The original (unpatched) matrix is kept for display, so the student can see the
-  problem being solved.
+- `buildTransitionMatrix` leaves a dangling column all zeros; it does not read the
+  policy.
+- `applyDanglingPolicy` is the only place that turns that column into a valid
+  distribution; it never mutates its input.
+- The raw matrix is kept for display, so the student can see the problem being
+  solved next to the repaired one.
 - The chosen policy is named in the interface and in the experiment metadata.
 - `PAGERANK_DEFAULTS.danglingPolicy` stays `null` until the decision is accepted;
   the engine guard `assertDanglingPolicyDecided` throws
@@ -184,8 +200,15 @@ Two criteria exist; both must remain supported.
 
 Rules:
 
+- `converged` is true **only** when the tolerance was met. A fixed-limit run is a
+  finished run, not a converged one.
 - `maxIterations` is always a hard cap, including in tolerance mode. Hitting the cap
   in tolerance mode reports `converged: false`, `convergedBy: "max-iterations"`.
+- Precedence: check the configured criterion first, then the cap. Tolerance mode
+  therefore reports `"tolerance"` when both happen on the same step.
+- `tolerance` is in `(0, 1)`: L1 distances between probability vectors are at most
+  2, so a larger value would "converge" before the first meaningful comparison.
+- `maxIterations` is an integer in `[1, 10000]`; 100 is the default.
 - `iterationCount` counts completed iterations; the initial vector is iteration 0.
 - `iterationHistory[0]` is the initial uniform vector, `iterationHistory[k]` the
   vector after `k` iterations. Its length is `iterationCount + 1`.

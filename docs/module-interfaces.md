@@ -32,10 +32,11 @@ General rules that apply to all modules:
 | `DEFAULT_DAMPING_FACTOR` | `0.85`. The only place the number appears. |
 | `DEFAULT_MAX_ITERATIONS` | `100`. Hard cap for every mode. |
 | `DEFAULT_TOLERANCE` | `1e-9`, L1 distance between consecutive vectors. |
+| `MAX_ALLOWED_ITERATIONS` | `10000`. Largest cap accepted by the resolver. |
 | `CONVERGENCE_MODE` | Frozen `{ ITERATIONS, TOLERANCE }`. |
-| `DANGLING_POLICY_OPTIONS` | Frozen array of `{ id, label, summary }`: `uniform`, `self-link`, `teleport`. |
+| `DANGLING_POLICY_OPTIONS` | Frozen array of `{ id, label, summary }`: `uniform`, `self-link`. A `teleport` option is not listed because it would be numerically identical to `uniform` with this project's uniform `v`. |
 | `PAGERANK_DEFAULTS` | Frozen defaults; `danglingPolicy: null` on purpose. |
-| `resolvePagerankOptions(overrides)` | Merges overrides, validates ranges (`dampingFactor ∈ [0,1)`, positive integer `maxIterations`, positive `tolerance`, known mode and policy), returns a frozen object. Implemented. |
+| `resolvePagerankOptions(overrides)` | Copies the five known keys over the defaults (unknown keys throw; `undefined` means "use the default"), validates ranges (`dampingFactor ∈ [0,1)`, integer `maxIterations` in `[1, 10000]`, `tolerance ∈ (0,1)`, known mode and policy), returns a frozen object. Implemented. |
 
 ### `src/config/app-config.js`
 
@@ -58,23 +59,27 @@ Typedefs: `GraphNode`, `GraphEdge`, `WebGraph` (see
 
 ### `src/domain/graph/graph-validation.js`
 
-`validateGraph(graph) → ValidationResult`. Collects **all** issues; never throws for
-invalid data. Throws `TypeError` only when the argument is not an object. Rules are
-listed in the JSDoc and in `tests/unit/graph/README.md`.
+| Export | Contract |
+| --- | --- |
+| `validateGraph(graph)` | Structural rules only: at least one node, unique non-empty ids, non-empty labels, known edge endpoints, no duplicate `(source, target)`. Collects **all** issues; never throws for invalid data. |
+| `validateProjectScope(graph)` | The assignment's 6-8 page rule. Kept separate so two- and three-page graphs remain valid in documentation and unit tests; `validateExperiment` and `createExperimentSet` require this check too. |
+
+Both return `ValidationResult` and throw `TypeError` only when the argument is not
+an object. Rules are listed in the JSDoc and in `tests/unit/graph/README.md`.
 
 ### `src/domain/experiments/experiment-model.js`
 
 | Export | Signature | Notes |
 | --- | --- | --- |
-| `createExperiment(spec)` | `({id, name, description, graph}) → Experiment` | Result fields are all `null`; graph is copied. |
-| `withResults(experiment, result)` | `(Experiment, result) → Experiment` | Returns a copy; the input is unchanged. |
+| `createExperiment(spec)` | `({id, name, description, graph, changes?}) → Experiment` | Result fields, including `options`, are all `null`; graph is copied; `changes` is copied or `null`. |
+| `withResults(experiment, result)` | `(Experiment, result) → Experiment` | Returns a copy with scores, ranking, history, status and `result.options` attached; the input is unchanged. |
 
 ### `src/domain/experiments/experiment-validation.js`
 
 | Export | Contract |
 | --- | --- |
-| `validateExperiment(experiment)` | Checks ids, graph validity, `nodeIds` consistency, ranking completeness, history vector lengths. Returns `ValidationResult`. |
-| `validateExperimentSet(experiments)` | Exactly three experiments, unique ids, one baseline (`id === "baseline"`), identical node order across all three. Returns `ValidationResult`. |
+| `validateExperiment(experiment)` | Checks ids, graph structure and 6-8 page scope, `nodeIds` consistency, ranking completeness, history vector lengths, and that scores have recorded `options`. Returns `ValidationResult`. |
+| `validateExperimentSet(experiments)` | Exactly three experiments, unique ids, one baseline (`id === "baseline"`), identical node order across all three, identical recorded `options` across all runs. Returns `ValidationResult`. |
 
 ## 3. Mathematical engine
 
@@ -90,7 +95,7 @@ All functions are pure: same input → same output, no I/O, no time, no randomne
 
 | Export | Contract |
 | --- | --- |
-| `buildTransitionMatrix(graph, nodeIds, { danglingPolicy })` | Column-stochastic `n x n`; column `j` distributes `1/outdegree(j)`; dangling columns handled by the selected policy. Throws `ERR_DANGLING_POLICY_UNDECIDED` when the policy is missing. |
+| `buildTransitionMatrix(graph, nodeIds)` | **Raw** `n x n` matrix; non-dangling column `j` distributes `1/outdegree(j)`, dangling columns are all zeros. The result is column-stochastic only when there are no dangling pages. It does not read `danglingPolicy`; `applyDanglingPolicy` is the sole owner of that repair. |
 | `isColumnStochastic(matrix, epsilon = 1e-12)` | `boolean`. Every entry ≥ 0 and every column sums to 1 within `epsilon`. Throws `TypeError` for non-numeric entries, `ERR_DIMENSION_MISMATCH` for a non-square matrix. Used by tests and the debug view. |
 
 ### `src/math/vectors/probability-vector.js`
@@ -112,8 +117,8 @@ All functions are pure: same input → same output, no I/O, no time, no randomne
 | Export | Contract |
 | --- | --- |
 | `findDanglingNodes(graph, nodeIds)` | `number[]` of indices with no outgoing edge, ascending. Self-links count as outgoing. |
-| `applyDanglingPolicy(transitionMatrix, danglingIndices, { danglingPolicy })` | New matrix where every column sums to 1; non-dangling columns unchanged. `ERR_DANGLING_POLICY_UNDECIDED` without a policy. |
-| `assertDanglingPolicyDecided(options)` | Guard. Returns `true` or throws `ERR_DANGLING_POLICY_UNDECIDED`. **Implemented** — it contains no mathematics. |
+| `applyDanglingPolicy(transitionMatrix, danglingIndices, { danglingPolicy })` | Takes the **raw** matrix (dangling columns all zeros) and returns a new column-stochastic matrix; non-dangling columns unchanged, input untouched. `ERR_DANGLING_POLICY_UNDECIDED` without a policy. |
+| `assertDanglingPolicyDecided(options)` | Guard. Returns `true` for a known policy; throws `ERR_DANGLING_POLICY_UNDECIDED` when none is set and `TypeError` for an unknown id (including the removed `"teleport"`). **Implemented** — it contains no mathematics. |
 
 ### `src/math/pagerank/iteration.js`
 
@@ -126,8 +131,8 @@ All functions are pure: same input → same output, no I/O, no time, no randomne
 | Export | Contract |
 | --- | --- |
 | `vectorL1Distance(previous, next)` | `Σ |a[i] − b[i]|`, `≥ 0`. `ERR_DIMENSION_MISMATCH` on length mismatch. |
-| `hasConverged(previous, next, { tolerance })` | `distance ≤ tolerance` (inclusive). `RangeError` for a non-positive tolerance. |
-| `reachedIterationLimit(iterationCount, maxIterations)` | `iterationCount >= maxIterations`. `RangeError` for non-positive integers. |
+| `hasConverged(previous, next, { tolerance })` | `distance ≤ tolerance` (inclusive). `RangeError` unless `tolerance ∈ (0,1)`. |
+| `reachedIterationLimit(iterationCount, maxIterations)` | `iterationCount >= maxIterations`. `RangeError` unless `iterationCount` is a non-negative integer and `maxIterations` a positive integer; `0` is valid because the first check happens before any iteration. |
 
 ### `src/math/pagerank/ranking.js`
 
@@ -140,7 +145,7 @@ All functions are pure: same input → same output, no I/O, no time, no randomne
 
 | Export | Contract |
 | --- | --- |
-| `computePageRank(graph, options)` | Composes adjacency → transition → dangling policy → uniform vector → iteration → convergence → ranking. Returns `PageRankResult`. Throws `ERR_DANGLING_POLICY_UNDECIDED`, `ERR_GRAPH_INVALID`, `ERR_DIMENSION_MISMATCH`. Contains no formula of its own. |
+| `computePageRank(graph, options)` | Composes adjacency → **raw** transition → dangling policy → uniform vector → iteration → convergence → ranking. Returns `PageRankResult`; `converged` is true only for a tolerance stop, and `convergedBy` distinguishes `"tolerance"`, `"iterations"` and `"max-iterations"`. Throws `ERR_DANGLING_POLICY_UNDECIDED`, `ERR_GRAPH_INVALID`, `ERR_DIMENSION_MISMATCH`. Contains no formula of its own. |
 
 ## 4. Services
 
@@ -152,19 +157,20 @@ All functions are pure: same input → same output, no I/O, no time, no randomne
 | | `applyNetworkModification(graph, { add = [], remove = [] })` | One copy, several edits, applied in the documented order. |
 | `pagerank-service` | `computeScores(graph, options)` | `PageRankResult`; delegates to `computePageRank`. |
 | | `createIterationRun(graph, options)` | `IterationRun` for one-step-at-a-time UI. |
+| | `buildMatrixView(graph, options)` | `MatrixView`: `nodeIds`, `adjacency`, raw `transition`, `resolvedTransition`, `danglingIndices`, `options`. This is the matrix panel's only data path. |
 | `experiment-service` | `createExperimentSet(specs)` | Three experiments, results unset. `ERR_EXPERIMENT_SET_INVALID`. |
 | | `runExperiment(experiment, options)` | Copy with results. |
 | | `runExperimentSet(experiments, options)` | All experiments with identical options. |
-| | `compareExperiments(experiments)` | `ExperimentComparison`. `ERR_EXPERIMENTS_NOT_RUN`, `ERR_NODE_SET_MISMATCH`. |
+| | `compareExperiments(experiments)` | `ExperimentComparison`, including the shared resolved `options`. `ERR_EXPERIMENTS_NOT_RUN`, `ERR_NODE_SET_MISMATCH`, `ERR_OPTIONS_MISMATCH`. |
 
 ## 5. Application
 
 | Module | Export | Contract |
 | --- | --- | --- |
-| `app/app-state.js` | `INITIAL_STATE` | Frozen empty state; `status: "boilerplate"`. |
-| | `createAppState(overrides)` | `{ getState, update, subscribe }`. `subscribe` returns an unsubscribe function and throws `TypeError` for a non-function. **Implemented.** |
-| `app/app-controller.js` | `createAppController({ mountElement, state })` | `{ start, destroy }`. Builds the header and four panels, subscribes to state, re-renders on change. Throws `TypeError` for missing dependencies. **Implemented as a shell.** |
-| `ui/components/panel-shell.js` | `createPanel({ id, title, description, placeholder })` | `{ element, body, setStatus, destroy }`. Presentation only. **Implemented.** |
+| `app/app-state.js` | `INITIAL_STATE` | Frozen empty state template; `status: "boilerplate"`. Every store gets fresh arrays. |
+| | `createAppState(overrides)` | `{ getState, update, subscribe }`. Snapshots are frozen and array fields copied; listener failures are isolated. `subscribe` returns an unsubscribe function and throws `TypeError` for a non-function. **Implemented.** |
+| `app/app-controller.js` | `createAppController({ mountElement, state })` | `{ start, destroy }`. Builds the header plus `<main>` and four panels, subscribes to state, re-renders on change. `start` is idempotent; `destroy` clears the mount element. Throws `TypeError` for missing dependencies. **Implemented as a shell.** |
+| `ui/components/panel-shell.js` | `createPanel({ id, title, description, placeholder })` | `{ element, body, setStatus, destroy }`. `setStatus` writes to a separate `role="status"` live region outside the body; title ids carry a per-instance suffix. Presentation only. **Implemented.** |
 | `ui/panels/graph-panel.js` | `createGraphPanel()` | `{ element, render(state), destroy }`. **Implemented** as a placeholder shell. |
 | `ui/panels/matrix-panel.js` | `createMatrixPanel()` | Same shape. **Implemented** as a placeholder shell. |
 | `ui/panels/simulation-panel.js` | `createSimulationPanel()` | Same shape. **Implemented** as a placeholder shell. |
@@ -210,17 +216,20 @@ Each scenario below changes one concern without touching the interface.
 ### 7.3 Change matrix construction
 
 `buildTransitionMatrix` may be rewritten (dense, cached, computed from the
-adjacency matrix in one pass) as long as it returns a column-stochastic `n x n`
-array in `nodeIds` order. Tests that call `multiplyMatrixVector` or the engine keep
-passing unchanged.
+adjacency matrix in one pass) as long as it returns the **raw** matrix in
+`nodeIds` order: `1/outdegree(j)` for non-dangling columns and all zeros for
+dangling ones. Column-stochasticity is the job of `applyDanglingPolicy`. Tests
+that call `multiplyMatrixVector` or the engine keep passing unchanged.
 
 ### 7.4 Change the dangling-page policy
 
 1. Record the decision in `docs/decisions/0002-dangling-page-policy.md`.
 2. Set `danglingPolicy` in the experiment/run options (not as a new default buried
    in the code; `PAGERANK_DEFAULTS` stays explicit).
-3. Implement the branch in `applyDanglingPolicy`. The guard
-   `assertDanglingPolicyDecided` stays.
+3. Implement the branch in `applyDanglingPolicy`, which is the only place that
+   turns a raw all-zero column into a stochastic one. The guard
+   `assertDanglingPolicyDecided` stays, and `buildTransitionMatrix` keeps its
+   policy-free signature.
 4. Only phase-4 tests change. The engine, services and UI are unaffected because
    they pass the option through.
 
@@ -249,12 +258,14 @@ architecture test remains unchanged. Prefer not to: the current shape is the poi
 | --- | --- |
 | `resolvePagerankOptions` | services, engine, controller |
 | `validateGraph` | `graph-service`, `experiment-validation` |
-| `buildTransitionMatrix` | `pagerank-engine` |
+| `buildTransitionMatrix` | `pagerank-engine`, `pagerank-service.buildMatrixView` |
+| `applyDanglingPolicy` | `pagerank-engine`, `pagerank-service.buildMatrixView` |
 | `pagerankStep` | `pagerank-engine`, `pagerank-service` (step driver) |
 | `createRanking` | `pagerank-engine` |
 | `compareRankings` | `experiment-service` |
 | `computePageRank` | `pagerank-service` |
 | `createGraphFromSpec` | `graph-service` consumers, `experiment-service` |
 | `createIterationRun` | controller → simulation panel |
+| `buildMatrixView` | controller → matrix panel → matrix renderer |
 
 No UI module appears in the callers of any `math/` function.

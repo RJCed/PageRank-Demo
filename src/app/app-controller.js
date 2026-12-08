@@ -50,7 +50,9 @@ function createHeader() {
  *
  * @typedef {object} AppController
  * @property {() => void} start - Builds the frame and renders the initial state.
- * @property {() => void} destroy - Unsubscribes and removes the created nodes.
+ *   Calling it twice is a no-op until {@link AppController.destroy} runs.
+ * @property {() => void} destroy - Unsubscribes, destroys the panels and clears
+ *   the mount element, including the header.
  */
 
 /**
@@ -76,20 +78,36 @@ export function createAppController({ mountElement, state }) {
   let panels = [];
   /** @type {null | (() => void)} */
   let unsubscribe = null;
+  let started = false;
 
   /**
    * Pushes the current state into every panel.
    *
-   * @param {import('./app-state.js').AppState} currentState - State to render.
+   * A panel that throws is reported and skipped so the remaining panels still
+   * render; the error path is visible without freezing the whole dashboard.
+   *
+   * @param {Readonly<import('./app-state.js').AppState>} currentState - State to render.
    */
   function render(currentState) {
     for (const panel of panels) {
-      panel.render(currentState);
+      try {
+        panel.render(currentState);
+      } catch (error) {
+        console.error('Panel failed to render:', error);
+      }
     }
   }
 
   return {
     start() {
+      if (started) {
+        return;
+      }
+      started = true;
+
+      const main = document.createElement('main');
+      main.className = 'app-main';
+
       const layout = document.createElement('div');
       layout.className = 'app-layout';
 
@@ -103,12 +121,14 @@ export function createAppController({ mountElement, state }) {
         layout.append(panel.element);
       }
 
-      mountElement.replaceChildren(createHeader(), layout);
+      main.append(layout);
+      mountElement.replaceChildren(createHeader(), main);
       unsubscribe = state.subscribe(render);
       render(state.getState());
     },
 
     destroy() {
+      started = false;
       if (unsubscribe) {
         unsubscribe();
         unsubscribe = null;
@@ -117,6 +137,7 @@ export function createAppController({ mountElement, state }) {
         panel.destroy();
       }
       panels = [];
+      mountElement.replaceChildren();
     },
   };
 }

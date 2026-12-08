@@ -4,18 +4,35 @@ Ten phases, each small enough to land in one sitting and verify on its own. The
 rule for every phase: **tests first, implementation second, documentation updated in
 the same change**. No phase may leave the app pretending to work.
 
-| Phase | Name | Main modules | Depends on |
+| Phase | Name | Main modules | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| 1 | Graph data model and validation | `domain/graph/*`, `services/graph-service.js` | — | Not started |
+| 2 | Matrix construction and multiplication | `math/matrices/*`, `math/operations/*` | 1 | Not started |
+| 3 | Probability-vector operations | `math/vectors/probability-vector.js` | 2 | Not started |
+| 4 | Dangling-page handling | `math/pagerank/dangling-pages.js` + ADR | 2, 3 | Blocked by decision D1 |
+| 5 | Damped PageRank iteration | `math/pagerank/iteration.js`, `pagerank-engine.js` | 2, 3, 4 | Not started |
+| 6 | Convergence and ranking | `math/pagerank/convergence.js`, `ranking.js`, engine | 5 | Not started |
+| 7 | Experiment comparison | `domain/experiments/*`, `services/experiment-service.js`, `src/data/experiments/` | 6 | Not started |
+| 8 | Interactive graph editor | `visualization/graph/*`, `ui/panels/graph-panel.js` | 1, 7 | Not started |
+| 9 | Mathematical visualization | `visualization/matrices/*`, `visualization/charts/*`, panels | 2-7 | Not started |
+| 10 | Animation and visual polish | `visualization/animation/*`, `styles/animations.css` | 8, 9 | Not started |
+
+Phase 0 (boilerplate: architecture, interfaces, documentation, tests, deployment
+workflow) is complete. Update the Status column and the README status table at the
+end of every phase.
+
+## Open decisions
+
+These block the phases noted. Record the outcome where indicated; do not infer an
+answer from the code.
+
+| Id | Decision | Blocks | Record in |
 | --- | --- | --- | --- |
-| 1 | Graph data model and validation | `domain/graph/*`, `services/graph-service.js` | — |
-| 2 | Matrix construction and multiplication | `math/matrices/*`, `math/operations/*` | 1 |
-| 3 | Probability-vector operations | `math/vectors/probability-vector.js` | 2 |
-| 4 | Dangling-page handling | `math/pagerank/dangling-pages.js` + ADR | 2, 3 |
-| 5 | Damped PageRank iteration | `math/pagerank/iteration.js`, `pagerank-engine.js` | 2, 3, 4 |
-| 6 | Convergence and ranking | `math/pagerank/convergence.js`, `ranking.js`, engine | 5 |
-| 7 | Experiment comparison | `domain/experiments/*`, `services/experiment-service.js`, `src/data/experiments/` | 6 |
-| 8 | Interactive graph editor | `visualization/graph/*`, `ui/panels/graph-panel.js` | 1, 7 |
-| 9 | Mathematical visualization | `visualization/matrices/*`, `visualization/charts/*`, panels | 2-7 |
-| 10 | Animation and visual polish | `visualization/animation/*`, `styles/animations.css` | 8, 9 |
+| D1 | Dangling-page policy: `uniform` or `self-link` (`teleport` is not distinct with a uniform `v`) | 4 | [`decisions/0002-dangling-page-policy.md`](decisions/0002-dangling-page-policy.md) |
+| D2 | The baseline network and both hyperlink modifications (which edges) | 7 | [`experiment-specification.md`](experiment-specification.md) §8 |
+| D3 | Page ids and labels | 7 | [`data-models.md`](data-models.md) |
+| D4 | Whether the baseline includes a dangling page (follows D1) | 7 | [`experiment-specification.md`](experiment-specification.md) §8 |
+| D5 | Repository visibility, then enable GitHub Pages | deployment | [`deployment.md`](deployment.md) |
 
 Unblocked start: phase 1 needs nothing. Phases 8-10 can start once their data
 exists, but the mathematical phases come first so nothing is drawn from invented
@@ -36,7 +53,8 @@ an explainable error.
 **Deliverables:**
 
 - `getNodeIds`, `getOutgoingEdges`, `cloneGraph`, `createGraph`.
-- `validateGraph` returning every issue with a stable code.
+- `validateGraph` returning every structural issue with a stable code, plus
+  `validateProjectScope` for the 6-8 page assignment rule.
 - `createGraphFromSpec`, `addHyperlink`, `removeHyperlink`,
   `applyNetworkModification` — all immutable.
 - One hand-written fixture `tests/fixtures/graph-two-pages.json`.
@@ -63,13 +81,15 @@ by a vector.
 **Deliverables:**
 
 - `buildAdjacencyMatrix(graph, nodeIds)`.
-- `buildTransitionMatrix(graph, nodeIds, { danglingPolicy })` — in this phase the
-  policy branch may be a single documented placeholder path; phase 4 completes it.
-- `isColumnStochastic(matrix)`.
+- `buildTransitionMatrix(graph, nodeIds)` — raw matrix only; dangling columns stay
+  all zeros. It takes no policy and does not repair anything; phase 4 owns that.
+- `isColumnStochastic(matrix)` — returns false for a raw matrix with a dangling
+  column, true after the phase-4 repair.
 - `multiplyMatrixVector(matrix, vector)` with explicit dimension errors.
 
 **Testing:** matrix dimensions for 6/7/8 pages; exact entries for a hand-checked
-graph; every column sums to 1; both mismatch errors.
+graph; non-dangling columns sum to 1; a dangling column is all zeros and
+`isColumnStochastic` is false; both mismatch errors.
 
 **Done when:** the tests prove the column convention (a transposed implementation
 must fail them) and no function mutates its input.
@@ -108,11 +128,15 @@ according to a **decided** policy.
 **Deliverables:**
 
 - ADR status changed from Proposed to Accepted, with the chosen id in the code.
-- `findDanglingNodes`, `applyDanglingPolicy`.
+- `findDanglingNodes` and `applyDanglingPolicy`; the latter takes the raw matrix
+  and is the only function that repairs dangling columns.
+- `buildMatrixView` in `pagerank-service`, returning adjacency, raw transition,
+  resolved transition and the repaired indices.
 - The guard stays and keeps throwing while no policy is set.
 
 **Testing:** one dangling page detected; self-link not dangling; each policy makes
-the matrix column-stochastic; unrelated columns unchanged.
+the raw matrix column-stochastic; unrelated columns unchanged; the raw matrix is
+not mutated.
 
 **Done when:** a graph with a dangling page yields `isColumnStochastic(M) === true`
 and the visible policy name matches the ADR.
@@ -135,6 +159,8 @@ and the visible policy name matches the ADR.
   `iterationHistory`.
 - `createIterationRun` for one step at a time.
 - `computeScores` delegating to the engine.
+- `converged` true only for a tolerance stop; `convergedBy` precedence documented
+  and tested.
 
 **Testing:** hand-computed two-page step; `d = 0` returns the teleport vector; 100
 steps keep the invariant; options are validated once, centrally.
@@ -185,10 +211,14 @@ options and compare them.
 - `createExperimentSet`, `runExperiment`, `runExperimentSet`,
   `compareExperiments`.
 - `validateExperimentSet` enforcing one baseline, two modifications, shared node
-  order.
+  order, identical recorded options.
+- Every experiment stores `options`; a comparison with mismatched options is
+  rejected with `ERR_OPTIONS_MISMATCH`.
+- Modifications may store the optional `changes: { add, remove }` block from
+  `docs/experiment-specification.md`, so the graph view can highlight edits.
 
 **Testing:** the tests in `tests/unit/experiments/README.md`; deltas sum to 0;
-baseline deltas are 0; different node orders rejected.
+baseline deltas are 0; different node orders and different options rejected.
 
 **Done when:** the comparison shows a ranking change caused by each modification,
 and no result is hard-coded anywhere.
@@ -232,7 +262,9 @@ refused with a readable reason, and the UI never computes scores itself.
 
 **Deliverables:**
 
-- Accessible matrix tables with row/column headers matching the column convention.
+- Accessible matrix tables with row/column headers matching the column convention,
+  fed by `pagerank-service.buildMatrixView` through the controller. The panel and
+  renderer never import the service or the math layer.
 - Vector column with per-page scores.
 - Convergence chart (score per iteration and/or L1 distance) from
   `iterationHistory`.

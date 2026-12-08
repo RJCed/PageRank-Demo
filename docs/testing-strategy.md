@@ -7,7 +7,7 @@ Two structural test files, both passing, neither testing mathematics:
 | File | Purpose |
 | --- | --- |
 | `tests/unit/boilerplate.test.js` | Config values (damping 0.85, undecided dangling policy), option validation, the state store, and that a representative sample of placeholders throws `ERR_NOT_IMPLEMENTED`. |
-| `tests/unit/architecture.test.js` | Enforces the layer boundaries by scanning import specifiers, and that `src/` has no default exports. |
+| `tests/unit/architecture.test.js` | Enforces the layer boundaries by scanning static, re-export and dynamic import specifiers after stripping comments, and checks that `src/` has no default exports. |
 
 Everything else in `tests/` is documentation of tests to write. That is
 intentional: a mathematical test that passes against a placeholder would be a lie.
@@ -22,7 +22,10 @@ npm run test:watch # during a phase
 No coverage provider is installed. `@vitest/coverage-v8` is added only when there is
 real implementation to measure; adding it now would report a meaningless number.
 
-No CI is configured. The local gate is `npm test && npm run build`.
+CI runs the same gate: `.github/workflows/deploy-pages.yml` executes `npm ci`,
+`npm test` and `npm run build` on every push to `main`, every pull request and
+manual dispatch. The Pages deploy job runs only from `main` and only after the
+build job passes. It does not need Pages to be enabled for the tests to run.
 
 ## Structure
 
@@ -68,7 +71,7 @@ least one test before its phase is complete.
 | Id | Invariant | Test location | Phase |
 | --- | --- | --- | --- |
 | I1 | `M` is square, `n = nodeIds.length` | `unit/math/transition-matrix.test.js` | 2 |
-| I2 | Every column of `M` sums to 1 ± `1e-12` | `unit/math/transition-matrix.test.js` | 2/4 |
+| I2 | Every column of the resolved `M` sums to 1 ± `1e-12`; a raw matrix with a dangling column is explicitly not stochastic | `unit/math/transition-matrix.test.js` | 2/4 |
 | I3 | Every entry of `M` is ≥ 0 | `unit/math/transition-matrix.test.js` | 2 |
 | I4 | Every vector length equals `n` | `unit/math/*` dimension cases | 2-5 |
 | I5 | `r[i] ≥ 0` and `Σ r[i] = 1 ± 1e-12` | `unit/math/probability-vector.test.js` | 3 |
@@ -84,7 +87,7 @@ Every documented error code needs a test that triggers it:
 `ERR_DIMENSION_MISMATCH`, `ERR_INVALID_VECTOR`, `ERR_DANGLING_POLICY_UNDECIDED`,
 `ERR_GRAPH_INVALID`, `ERR_UNKNOWN_NODE`, `ERR_DUPLICATE_EDGE`,
 `ERR_EDGE_NOT_FOUND`, `ERR_NODE_SET_MISMATCH`, `ERR_EXPERIMENTS_NOT_RUN`,
-`ERR_EXPERIMENT_SET_INVALID`.
+`ERR_EXPERIMENT_SET_INVALID`, `ERR_OPTIONS_MISMATCH`.
 
 Assert on `error.code`, not on the message text, except in the one test that pins
 the placeholder message.
