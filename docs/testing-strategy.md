@@ -142,10 +142,13 @@ mobile viewport:
   link. Escape cancels the mode and restores the normal button without clearing
   the selected page.
 - Select a page; four `+` handles appear at its cardinal edges. Drag one onto
-  another page: a dashed connector and target highlight appear, and the link is
-  created on drop. Dropping on empty space adds nothing. Dragging to a page that
-  already receives the link shows the duplicate warning. Escape cancels without
-  adding a link or changing the selection.
+  another page: the dashed connector starts at the pressed handle, ends at the
+  target boundary with a visible arrowhead, the target highlights, and the link
+  is created on drop. Dropping on empty space adds
+  nothing. Dragging to a page that already receives the link shows the duplicate
+  warning. Escape cancels without adding a link or changing the selection.
+- Paired links render as two separated arcs, each arrowhead points into its
+  target, and single links remain straight.
 - Duplicate link and self-link are rejected with a readable message.
 - Delete a page removes its links; Undo restores the graph.
 - A graph edit shows the stale banner and stale experiment marker; rerun clears it.

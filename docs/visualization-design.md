@@ -169,8 +169,14 @@ Rules:
   left edges. Dragging any handle draws a dashed connector to the pointer,
   highlights the page under it, and creates the directed link on drop. The four
   handles are one gesture with four entry points, not four different link types.
-  The dashed connector follows the pointer directly; it adds no animation of its
-  own, so reduced-motion preferences need no special handling.
+  The dashed connector starts at the pressed handle, not at the page circle edge.
+  It follows the pointer and, over a valid target, stops at that page's boundary
+  with the arrowhead visible. It adds no animation of its own, so reduced-motion
+  preferences need no special handling.
+- Reciprocal links bow to opposite sides of the straight line, so both directions
+  stay readable and each arrowhead points into its target. A single link stays
+  straight. A self-loop leaves the top of the page and re-enters at the right
+  edge with its arrow pointing inward.
 - Dragging is smooth and stops the force simulation while the pointer is down.
   "Fit graph" and "Reset layout" are separate: fit changes the viewport, reset
   restarts the seeded layout.

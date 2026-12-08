@@ -114,7 +114,7 @@ export function createGraphRenderer(container, options = {}) {
   let newEdgeTimer = null;
   let hasFit = false;
   let userAdjustedView = false;
-  /** @type {null | {sourceId: string, pointerId: number|string, targetId: string|null, x: number, y: number}} */
+  /** @type {null | {sourceId: string, pointerId: number|string, targetId: string|null, startX: number, startY: number, x: number, y: number}} */
   let connectionDrag = null;
 
   /** @type {Map<string, any>} */
@@ -274,7 +274,7 @@ export function createGraphRenderer(container, options = {}) {
   }
 
   /**
-   * Draws the temporary link from the source page to the pointer.
+   * Draws the temporary link from the pressed + handle to the pointer or target edge.
    *
    * @returns {void}
    */
@@ -282,26 +282,28 @@ export function createGraphRenderer(container, options = {}) {
     if (!connectionDrag) {
       return;
     }
-    const source = nodeCache.get(connectionDrag.sourceId);
-    if (!source) {
-      return;
-    }
-
-    const dx = connectionDrag.x - source.x;
-    const dy = connectionDrag.y - source.y;
-    const distance = Math.hypot(dx, dy) || 1;
-    const ux = dx / distance;
-    const uy = dy / distance;
-    const startX = source.x + ux * (source.radius + 3);
-    const startY = source.y + uy * (source.radius + 3);
     const validTarget = Boolean(connectionDrag.targetId);
+    let endX = connectionDrag.x;
+    let endY = connectionDrag.y;
+    if (connectionDrag.targetId) {
+      const target = nodeCache.get(connectionDrag.targetId);
+      if (target) {
+        const dx = endX - connectionDrag.startX;
+        const dy = endY - connectionDrag.startY;
+        const distance = Math.hypot(dx, dy);
+        const trim = Math.min(target.radius + 8, distance);
+        const ratio = distance > 0 ? (distance - trim) / distance : 0;
+        endX = connectionDrag.startX + dx * ratio;
+        endY = connectionDrag.startY + dy * ratio;
+      }
+    }
 
     connectPreview.style('display', null);
     connectPreview.classed('is-valid', validTarget);
     connectPreview.classed('is-invalid', !validTarget);
     connectPreview
       .select('path.connect-drag__line')
-      .attr('d', `M${startX},${startY} L${connectionDrag.x},${connectionDrag.y}`)
+      .attr('d', `M${connectionDrag.startX},${connectionDrag.startY} L${endX},${endY}`)
       .attr('marker-end', `url(#${markerPrefix}-${validTarget ? 'out' : 'muted'})`);
     connectPreview
       .select('circle.connect-drag__dot')
@@ -387,6 +389,8 @@ export function createGraphRenderer(container, options = {}) {
       sourceId: node.id,
       pointerId: event.pointerId ?? 'mouse',
       targetId: null,
+      startX: x,
+      startY: y,
       x,
       y,
     };
@@ -568,7 +572,6 @@ export function createGraphRenderer(container, options = {}) {
       targetId: edge.target,
       source: edge.source,
       target: edge.target,
-      index,
     }));
     linkKeys = new Set(nextKeys);
     return (
@@ -590,8 +593,13 @@ export function createGraphRenderer(container, options = {}) {
       return '';
     }
     if (source.id === target.id) {
+      // Leave the top and re-enter the right edge so the arrow points inward.
       const r = source.radius;
-      return `M${source.x},${source.y - r - 4} C${source.x + 58},${source.y - r - 62} ${source.x + 70},${source.y + r + 22} ${source.x + 7},${source.y + r + 2}`;
+      const startX = source.x;
+      const startY = source.y - r - 4;
+      const endX = source.x + r + 4;
+      const endY = source.y - 4;
+      return `M${startX},${startY} C${source.x + 62},${source.y - r - 62} ${source.x + 62},${source.y + r + 10} ${endX},${endY}`;
     }
 
     const dx = target.x - source.x;
@@ -608,9 +616,10 @@ export function createGraphRenderer(container, options = {}) {
       (other) => other.sourceId === target.id && other.targetId === source.id,
     );
     if (reciprocal) {
-      const side = source.index < target.index ? 1 : -1;
-      const controlX = (startX + endX) / 2 + -uy * 18 * side;
-      const controlY = (startY + endY) / 2 + ux * 18 * side;
+      // Both directions bow to their own left, which puts the two arcs on
+      // opposite sides of the straight line and keeps both arrowheads readable.
+      const controlX = (startX + endX) / 2 - uy * 20;
+      const controlY = (startY + endY) / 2 + ux * 20;
       return `M${startX},${startY} Q${controlX},${controlY} ${endX},${endY}`;
     }
     return `M${startX},${startY} L${endX},${endY}`;
