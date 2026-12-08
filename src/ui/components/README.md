@@ -4,16 +4,14 @@ Small, reusable, presentation-only building blocks. Components take data in and
 emit intent out through callbacks; they never import from `src/math` or
 `src/services`.
 
-| File | Status | Purpose |
-| --- | --- | --- |
-| `panel-shell.js` | Implemented | Labelled panel frame (title, description, body slot, `role="status"` live region) shared by the four panels. |
+| File | Purpose |
+| --- | --- |
+| `icons.js` | Inline SVG icon factory with accessible decorative defaults. |
+| `controls.js` | Button, icon-button, pressed and disabled helpers with labels and tooltips. |
+| `panel-shell.js` | Labelled panel frame with a separate `role="status"` live region. |
+| `disclosure.js` | Accessible expand/collapse section with `aria-expanded`/`aria-controls`. |
+| `help-dialog.js` | Native `<dialog>` with interface shortcuts and a short math primer. |
+| `toast.js` | Polite live region for rejected edits and completed runs. |
 
-Planned components, to be added only when a second panel actually needs them:
-
-- Score badge with animated value transition (phase 10).
-- Matrix cell with numeric formatting (phase 9).
-- Experiment selector (phase 7).
-- Legend for graph node colours (phase 9).
-
-Do not create these before their phase: each one is currently solvable with a
-few lines inside its own panel.
+Components stay generic. A score badge, matrix cell or experiment selector lives
+inside the panel that needs it until a second panel needs the same thing.

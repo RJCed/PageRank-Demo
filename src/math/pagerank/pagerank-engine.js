@@ -10,7 +10,11 @@
  * @module math/pagerank/pagerank-engine
  */
 
-import { notImplemented } from '../../utils/not-implemented.js';
+import { CONVERGENCE_MODE } from '../../config/pagerank-config.js';
+import { createRanking } from './ranking.js';
+import { hasConverged, reachedIterationLimit, vectorL1Distance } from './convergence.js';
+import { createRunContext } from './run-context.js';
+import { pagerankStep } from './iteration.js';
 
 /**
  * Complete result of one PageRank run.
@@ -27,6 +31,8 @@ import { notImplemented } from '../../utils/not-implemented.js';
  * @property {import('./ranking.js').RankingEntry[]} ranking - Pages ordered by score.
  * @property {number[][]} iterationHistory - Score vector after each iteration,
  *   starting with the initial uniform vector at index 0.
+ * @property {number[]} distances - L1 distance between consecutive vectors;
+ *   index 0 is `0`, index k describes the step from k-1 to k.
  * @property {number} iterationCount - Number of iterations performed.
  * @property {boolean} converged - True only when the L1 tolerance was met.
  * @property {string} convergedBy - Why the loop stopped:
@@ -39,12 +45,10 @@ import { notImplemented } from '../../utils/not-implemented.js';
 /**
  * Computes PageRank for a graph.
  *
- * Preconditions: the graph is valid (see `validateGraph`), `options` is resolved
- * through `resolvePagerankOptions`, and `options.danglingPolicy` is decided.
- *
  * Stopping precedence: after each iteration, check the configured criterion
- * first. Tolerance mode uses `"tolerance"` or `"max-iterations"`; fixed-limit
- * mode uses `"iterations"`. `converged` is true only for `"tolerance"`.
+ * first. Tolerance mode therefore reports `"tolerance"` when the tolerance and
+ * the hard cap are reached on the same step. `converged` is true only for
+ * `"tolerance"`.
  *
  * @param {import('../../domain/graph/graph-model.js').WebGraph} graph - Valid graph.
  * @param {object} [options] - Partial options; defaults come from
@@ -53,10 +57,62 @@ import { notImplemented } from '../../utils/not-implemented.js';
  *
  * @throws {Error} `ERR_DANGLING_POLICY_UNDECIDED` when no policy is selected.
  * @throws {Error} `ERR_GRAPH_INVALID` when validation fails.
- * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
- *
- * TODO: Implement in roadmap phase 5-6. Keep this function as orchestration only.
+ * @throws {TypeError|RangeError} When an option is invalid.
  */
-export function computePageRank(graph, options) {
-  throw notImplemented('computePageRank');
+export function computePageRank(graph, options = {}) {
+  const context = createRunContext(graph, options);
+  const { nodeIds, options: resolvedOptions, resolvedTransition, teleportVector } = context;
+
+  let vector = context.initialVector;
+  /** @type {number[][]} */
+  const iterationHistory = [vector];
+  /** @type {number[]} */
+  const distances = [0];
+  let iterationCount = 0;
+  let converged = false;
+  let convergedBy = '';
+
+  while (true) {
+    const nextVector = pagerankStep(resolvedTransition, vector, {
+      dampingFactor: resolvedOptions.dampingFactor,
+      teleportVector,
+    });
+    const distance = vectorL1Distance(vector, nextVector);
+
+    iterationHistory.push(nextVector);
+    distances.push(distance);
+    iterationCount += 1;
+
+    const toleranceMet =
+      resolvedOptions.convergenceMode === CONVERGENCE_MODE.TOLERANCE
+        ? hasConverged(vector, nextVector, { tolerance: resolvedOptions.tolerance })
+        : false;
+    vector = nextVector;
+
+    if (toleranceMet) {
+      converged = true;
+      convergedBy = 'tolerance';
+      break;
+    }
+
+    if (reachedIterationLimit(iterationCount, resolvedOptions.maxIterations)) {
+      convergedBy =
+        resolvedOptions.convergenceMode === CONVERGENCE_MODE.ITERATIONS
+          ? 'iterations'
+          : 'max-iterations';
+      break;
+    }
+  }
+
+  return {
+    nodeIds,
+    scores: vector,
+    ranking: createRanking(nodeIds, vector),
+    iterationHistory,
+    distances,
+    iterationCount,
+    converged,
+    convergedBy,
+    options: resolvedOptions,
+  };
 }

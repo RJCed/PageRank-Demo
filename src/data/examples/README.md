@@ -1,19 +1,15 @@
 # Example data
 
-Reserved for small, hand-written data used in documentation and tests.
+This folder is currently documentation only. The shipped networks live in
+`src/data/experiments/`; small hand-checked graphs used by the tests are defined
+inline in the test files, so expected values sit next to the network they
+describe.
 
-**Nothing is stored here yet.** Sample networks are intentionally not generated
-in this task: an example network that no code can score would be misleading, and
-the actual baseline and modification networks belong to roadmap phase 7.
-
-When the engine works, this folder can hold:
-
-- `toy-graph.json` — a two- or three-page graph used in
-  `docs/mathematical-foundations.md`, so the documentation and the tests use
-  identical numbers. It is below the assignment's 6-8 page scope; that is allowed
-  because `validateGraph` checks structure only and `validateProjectScope` is
-  applied to the shipped experiments.
-- `invalid-graph.json` — a deliberately broken graph for validation tests.
+A file here is worth adding when the same small graph is used by the docs and by
+more than one test, for example a three-page graph whose arithmetic appears in
+`docs/mathematical-foundations.md`. A teaching fixture may have fewer pages than
+the shipped experiments: `validateProjectScope` applies to the experiment set,
+not to teaching fixtures.
 
 Format (documented in `docs/data-models.md`). A graph file is exactly
 `{ nodes, edges }`; the `{ id, name, description, graph }` envelope belongs to an

@@ -1,23 +1,24 @@
 # Test fixtures
 
-Shared, hand-checkable inputs. **Empty by design**: a fixture is added when the
-first test needs it, not before.
+There are no JSON fixture files. The tests build their small networks inline with
+`createGraph`, so the expected values sit next to the graph they describe and a
+wrong implementation cannot "agree" with a stored answer.
 
-## Conventions
+If a graph is reused by several test files and by the documentation, add one JSON
+file here with the same shape as `src/data/examples/`:
 
-- JSON only, no JavaScript, so a fixture can also be loaded by the app from
-  `src/data/`.
-- One fixture per file, named after what it represents:
-  `graph-with-dangling-page.json`, `graph-two-pages.json`.
-- Small enough to verify by hand in the test file (2-8 pages).
-- No expected results inside the fixture. Expected values live in the test, so a
-  wrong implementation cannot "agree" with a committed answer.
+```json
+{
+  "nodes": [
+    { "id": "page-a", "label": "Page A" },
+    { "id": "page-b", "label": "Page B" }
+  ],
+  "edges": [{ "source": "page-a", "target": "page-b" }]
+}
+```
 
-## Planned fixtures
+Rules:
 
-| File | Purpose | Phase |
-| --- | --- | --- |
-| `graph-two-pages.json` | Smallest graph with one directed link; used for hand-computed matrix tests. | 2 |
-| `graph-dangling.json` | 6 pages, exactly one with no outgoing links. | 4 |
-| `graph-invalid-duplicate-edge.json` | Validation failure case. | 1 |
-| `experiments-baseline.json` | Baseline network for comparison tests. | 7 |
+- Inputs only; never expected scores, rankings or iteration counts.
+- Small enough to verify by hand (2–4 pages).
+- One graph per file, named after what it represents.

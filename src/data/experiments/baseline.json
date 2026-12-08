@@ -1,0 +1,75 @@
+{
+  "id": "baseline",
+  "name": "Baseline network",
+  "description": "The starting network: Home collects links from four pages, while Support is a dead end and Store has no incoming links.",
+  "graph": {
+    "nodes": [
+      {
+        "id": "home",
+        "label": "Home"
+      },
+      {
+        "id": "blog",
+        "label": "Blog"
+      },
+      {
+        "id": "docs",
+        "label": "Docs"
+      },
+      {
+        "id": "about",
+        "label": "About"
+      },
+      {
+        "id": "store",
+        "label": "Store"
+      },
+      {
+        "id": "support",
+        "label": "Support"
+      }
+    ],
+    "edges": [
+      {
+        "source": "home",
+        "target": "blog"
+      },
+      {
+        "source": "home",
+        "target": "docs"
+      },
+      {
+        "source": "home",
+        "target": "about"
+      },
+      {
+        "source": "blog",
+        "target": "home"
+      },
+      {
+        "source": "blog",
+        "target": "support"
+      },
+      {
+        "source": "docs",
+        "target": "home"
+      },
+      {
+        "source": "docs",
+        "target": "blog"
+      },
+      {
+        "source": "about",
+        "target": "home"
+      },
+      {
+        "source": "store",
+        "target": "home"
+      },
+      {
+        "source": "store",
+        "target": "docs"
+      }
+    ]
+  }
+}

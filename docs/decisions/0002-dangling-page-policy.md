@@ -1,31 +1,29 @@
 # 0002 — Dangling-page policy
 
-- Status: **Proposed — decision required before roadmap phase 4**
+- Status: **Accepted**
 - Date: 2026-12-08
 - Deciders: project author
 
 ## Context
 
-A dangling page has no outgoing hyperlinks. In the transition matrix, its column has
-no distribution to describe:
+A dangling page has no outgoing hyperlinks. In the transition matrix, its column
+has no distribution to describe:
 
 ```
 M[i][j] = 1 / outdegree(j)   if j links to i
 ```
 
-With `outdegree(j) = 0` the expression is undefined. Writing zeros makes the column
-sum to 0, which breaks the defining invariant of a column-stochastic matrix: the
-probability vector stops summing to 1 and drains on every iteration. Every published
-score then depends on an undocumented guess.
+With `outdegree(j) = 0` the expression is undefined. Writing zeros makes the
+column sum to 0, which breaks the defining invariant of a column-stochastic
+matrix: the probability vector stops summing to 1 and drains on every iteration.
 
-The choice is therefore mathematical, not cosmetic: the two repairs below give
-**different rankings** for the same network. A third textbook repair -- replacing
-the column with the teleportation vector `v` -- is not offered as a separate
-option, because this project's `v` is uniform (`1/n`), which makes it numerically
-identical to option A. It would only differ with a non-uniform `v`, which is out
-of scope. The decision must be made once, recorded, and shown in the interface.
+The choice is mathematical, not cosmetic: the two repairs below give different
+rankings for the same network. A third textbook repair -- replacing the column
+with the teleportation vector `v` -- is not offered separately, because this
+project's `v` is uniform (`1/n`), which makes it numerically identical to option
+A. It would only differ with a non-uniform `v`, which is out of scope.
 
-## Options
+## Options considered
 
 ### A. Uniform redistribution (`uniform`)
 
@@ -33,76 +31,67 @@ A dangling page behaves as if it linked to every page equally: `M[i][j] = 1/n`.
 
 - Keeps the matrix column-stochastic and the iteration conservative.
 - Simple to explain: "a dead end is treated as a page that links everywhere".
-- Slightly flattens the score distribution and can hide the effect of the dead end
-  from a student looking only at the final numbers.
+- Slightly flattens the score distribution.
 
 ### B. Self-link (`self-link`)
 
 The dead-end page keeps the surfer: `M[j][j] = 1`, other entries `0`.
 
 - Keeps the matrix column-stochastic.
-- Makes the dangling page a probability trap; with a high damping factor its score
-  grows in a way that can look like a bug.
-- Easy to demonstrate the sink behaviour interactively.
+- Makes the dangling page a probability trap; with a high damping factor its
+  score grows in a way that can look like a bug.
+- Useful for demonstrating sink behaviour, but less representative of a real site.
 
 ### Rejected as a separate option: teleport (`teleport`)
 
-Replacing the dangling column with the teleportation vector `v` is the classical
-Google-matrix treatment. In this project `v` is uniform, so the column becomes
-`1/n` -- exactly option A. Listing it separately would show the student two menu
-entries that produce identical rankings, and a phase-4 test could not tell them
-apart. A genuinely distinct teleport policy would require a non-uniform `v` and a
-new ADR.
-
-## Decision drivers
-
-1. The scores must remain a valid probability distribution (non-negotiable).
-2. The choice must be explainable in one sentence during a presentation.
-3. The implementation must stay small and testable.
-4. The interface must be able to display the affected column and name the policy.
-5. The policy must be swappable per run, because comparing policies is itself
-   educational.
+Replacing the dangling column with the uniform teleportation vector is
+numerically identical to option A in this project. Listing it separately would
+show two menu entries that produce identical rankings, and a test could not tell
+them apart.
 
 ## Decision
 
-**Not decided yet.** No policy is selected in this repository:
+**Uniform redistribution (`uniform`).**
 
-- `PAGERANK_DEFAULTS.danglingPolicy` is `null`;
-- `assertDanglingPolicyDecided` throws `ERR_DANGLING_POLICY_UNDECIDED`;
-- `buildTransitionMatrix(graph, nodeIds)` returns the raw matrix and leaves
-  dangling columns all zeros, so it does not choose anything;
-- `applyDanglingPolicy` is the single owner of the repair and is unimplemented.
+`PAGERANK_DEFAULTS.danglingPolicy` is `'uniform'`. Every experiment records that
+policy in its resolved options, so results can never be compared across
+mismatched policies. The mathematical engine still supports `self-link` for
+tests and future work, but the application always passes `uniform` explicitly.
 
-Nothing in the code, the tests or the data may assume a policy until this section is
-filled in.
+The repair is local to dangling columns: every non-dangling column is untouched,
+and the raw matrix returned by `buildTransitionMatrix` keeps its zero columns so
+the interface can show both versions.
 
-## How to accept this decision
+## Rationale
 
-1. Choose one id from `DANGLING_POLICY_OPTIONS` (`uniform` or `self-link`).
-2. Record it here: change the status to Accepted, set the chosen option, add one
-   sentence of justification.
-3. Set it explicitly in the resolved run options used by the experiment service,
-   and let `withResults` record that option set on every experiment. There is no
-   per-experiment `danglingPolicy` field, and the policy must not differ between
-   runs in one comparison. Do not change `PAGERANK_DEFAULTS` silently.
-4. Implement the matching branch in `src/math/pagerank/dangling-pages.js`, keep the
-   guard, and add the phase-4 tests.
-5. Update `docs/mathematical-conventions.md` §9 and the status table in `README.md`.
+1. It preserves the probability distribution, which is non-negotiable.
+2. It is explainable in one sentence during a presentation.
+3. It is the least surprising treatment for a beginner: a dead end does not
+   become a score magnet or a trap.
+4. It keeps the baseline meaningful: Support is a dangling page, and the first
+   experiment adds a real link to it. The student can see the policy at work in
+   the raw versus resolved matrix.
 
-## Consequences of accepting
+## Consequences
 
-Whichever option is chosen:
+- `isColumnStochastic(resolvedMatrix)` is true for every shipped network.
+- The score vector sums to 1 within tolerance after every iteration.
+- The interface names the policy in the math details and in the footer.
+- Changing the policy later changes every recorded score; that requires a new ADR
+  that supersedes this one.
+- Experiment 1 (`Home → Support`) removes the dangling column entirely. This is
+  intentional: it teaches that adding one outgoing link changes the matrix and the
+  ranking.
 
-- The transition-matrix invariant is restored and can be asserted in tests.
-- Experiment results become reproducible and citable.
-- The interface must name the policy next to any dangling column.
-- If the policy changes later, every recorded score changes with it; treat that as a
-  new ADR that supersedes this one.
+## Implementation references
 
-## References
-
-- `src/config/pagerank-config.js` — `DANGLING_POLICY_OPTIONS`
-- `src/math/pagerank/dangling-pages.js` — guard and interfaces
-- `docs/mathematical-conventions.md` §9 — the invariant and the options
-- `docs/mathematical-foundations.md` §7 — the worked explanation
-- `docs/implementation-roadmap.md` phase 4 — when this must land
+- `src/config/pagerank-config.js` — `DEFAULT_DANGLING_POLICY = 'uniform'`
+- `src/math/pagerank/dangling-pages.js` — `findDanglingNodes`,
+  `applyDanglingPolicy`, `assertDanglingPolicyDecided`
+- `src/math/pagerank/run-context.js` — applies the policy once per run
+- `src/services/pagerank-service.js` — `buildMatrixView` exposes raw and resolved
+  matrices plus `danglingIndices`
+- `tests/unit/math/pagerank.test.js` — policy, column-invariance and non-mutation
+  tests
+- `docs/mathematical-conventions.md` §9 — normative description
+- `docs/mathematical-foundations.md` §7 — beginner explanation

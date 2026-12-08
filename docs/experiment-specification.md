@@ -1,103 +1,157 @@
 # Experiment specification
 
-What the three required experiments are for, what they must contain, and how they
-may be compared. Implementation is roadmap phase 7; this document is the
-requirement, not a description of existing data.
+What the three shipped experiments contain, why the chosen links are
+educationally useful, and the measured results. The files live in
+`src/data/experiments/` and contain networks only; every score is computed at run
+time.
 
 ## 1. Purpose
 
-The educational claim to demonstrate:
+The educational claim:
 
 > changing one hyperlink changes the ranking, and the new ranking appears after a
 > finite, observable number of iterations.
 
-To show that credibly, everything except the hyperlink modification must be held
-constant.
+Everything except the hyperlink modification is held constant: same pages, same
+node order, same damping factor, same stopping rule.
 
-## 2. Required set
+## 2. Shipped set
 
-| Id | Name | Role | Network |
+| Id | Name | Role |
+| --- | --- | --- |
+| `baseline` | Baseline network | Reference: six pages, ten links |
+| `modification-1` | Add Home → Support | Turns the dangling page into a linked page |
+| `modification-2` | Remove Home → Docs | Removes one of Docs's strongest inbound links |
+
+All three use the same six pages in the same order:
+
+`home, blog, docs, about, store, support`
+
+Labels: Home, Blog, Docs, About, Store, Support.
+
+### Baseline edges
+
+| Source | Target | Teaching role |
+| --- | --- | --- |
+| Home | Blog | Home's vote is split across three links |
+| Home | Docs | Docs receives a link from the strongest page |
+| Home | About | About receives only this vote |
+| Blog | Home | Reciprocal link back to the hub |
+| Blog | Support | Support has one inbound link |
+| Docs | Home | Docs votes back |
+| Docs | Blog | Blog receives a second vote |
+| About | Home | About votes back |
+| Store | Home | Store votes for Home but has no inbound links |
+| Store | Docs | Store's second vote |
+
+Support has **no outgoing links**, so it is the dangling page that exercises the
+uniform redistribution policy. Store has **no incoming links**, which keeps the
+bottom of the ranking interesting.
+
+### Modification 1 — add `Home → Support`
+
+Home now splits its vote across four links instead of three. Support stops being
+dangling, so the uniform redistribution column disappears. The link is
+educationally useful because it shows two effects at once: Support gains a direct
+vote from the most important page and moves from fifth to second; the pages that
+already shared Home's links lose a little probability.
+
+`changes.add` is `[{ home, support }]`; nothing is removed.
+
+### Modification 2 — remove `Home → Docs`
+
+Docs loses its strongest inbound link and falls from third to fifth. Blog keeps
+its links, About keeps its single vote, and Support moves up one place because
+probability is redistributed. The link is educationally useful because it is a
+pure removal: no page becomes dangling, and the change isolates the effect of one
+lost vote.
+
+`changes.remove` is `[{ home, docs }]`; nothing is added.
+
+## 3. Measured results
+
+Run with `d = 0.85`, uniform teleportation, uniform dangling policy, tolerance
+`1e-9`, iteration cap 100. All three converged by tolerance.
+
+### Baseline — 47 iterations
+
+| Rank | Page | Score |
+| --- | --- | --- |
+| 1 | Home | 0.330888 |
+| 2 | Blog | 0.203254 |
+| 3 | Docs | 0.155573 |
+| 4 | About | 0.137135 |
+| 5 | Support | 0.129766 |
+| 6 | Store | 0.043384 |
+
+### Modification 1 — 28 iterations
+
+| Rank | Page | Score | Change |
 | --- | --- | --- | --- |
-| `baseline` | Baseline network | Reference | 6-8 pages, chosen to be interesting but not degenerate |
-| `modification-1` | First hyperlink modification | Isolates the effect of one added or removed link | Copy of the baseline graph plus one change |
-| `modification-2` | Second hyperlink modification | A different, independently visible effect | Copy of the baseline graph plus one different change |
+| 1 | Home | 0.312485 | −0.018403 |
+| 2 | Support | 0.195203 | +0.065437, up 3 |
+| 3 | Blog | 0.179167 | −0.024087, down 1 |
+| 4 | Docs | 0.141435 | −0.014138, down 1 |
+| 5 | About | 0.119057 | −0.018078, down 1 |
+| 6 | Store | 0.052654 | +0.009270 |
 
-Rules:
+### Modification 2 — 75 iterations
 
-- All three use the **same pages, the same ids and the same node order**. Only edges
-  differ.
-- Each modification is derived from the baseline, not from the other modification,
-  so the two effects can be compared independently.
-- Apart from the changed edge, the edge set is identical to the baseline.
-- Exactly one hyperlink is added or removed per modification (one variable at a
-  time). If a second change is needed to make the effect visible, document why.
+| Rank | Page | Score | Change |
+| --- | --- | --- | --- |
+| 1 | Home | 0.345570 | +0.014682 |
+| 2 | Blog | 0.218209 | +0.014955 |
+| 3 | About | 0.191300 | +0.054165, up 1 |
+| 4 | Support | 0.137172 | +0.007406, up 1 |
+| 5 | Docs | 0.063317 | −0.092256, down 2 |
+| 6 | Store | 0.044433 | +0.001049 |
 
-## 3. What counts as "the modification"
-
-Allowed:
-
-- Add `{ source, target }` where the edge does not already exist.
-- Remove `{ source, target }` where the edge exists.
-
-Not allowed: adding nodes, renaming ids, reordering nodes, removing nodes, changing
-the dangling-page policy between runs, changing the damping factor or the stopping
-criterion between runs.
-
-The modification is expressed as data, applied through
-`graph-service.applyNetworkModification`, and stored as:
-
-- a human-readable `description`, for example
-  `"Adds page-b → page-f so that B stops pointing only at C."`;
-- optionally a machine-readable `changes: { add: [...], remove: [...] }` block in the
-  experiment file, so the UI can highlight the changed edge.
+The differing iteration counts are part of the lesson: removing a strong link
+makes the vector take longer to settle (75) than adding a link (28).
 
 ## 4. Data files
 
-`src/data/experiments/<id>.json`, one file per experiment:
+`src/data/experiments/<id>.json`:
 
 ```json
 {
   "id": "modification-1",
-  "name": "First hyperlink modification",
-  "description": "Adds a link from B to F.",
-  "changes": { "add": [{ "source": "page-b", "target": "page-f" }], "remove": [] },
-  "graph": {
-    "nodes": [
-      { "id": "page-b", "label": "Page B" },
-      { "id": "page-f", "label": "Page F" }
-    ],
-    "edges": [{ "source": "page-b", "target": "page-f" }]
-  }
+  "name": "Add Home → Support",
+  "description": "Home starts linking to Support. …",
+  "changes": {
+    "add": [{ "source": "home", "target": "support" }],
+    "remove": []
+  },
+  "graph": { "nodes": [], "edges": [] }
 }
 ```
 
-This is an abridged two-page example, not the shipped baseline; the real file
-contains all 6-8 pages and the unchanged edges too.
+Rules:
 
-Constraints:
-
-- **No scores, no rankings, no iteration counts, no histories.** Results are computed
-  at runtime and are never committed.
+- **No scores, rankings, iteration counts or histories in the file.** Results are
+  computed at runtime and are never committed.
 - The `graph` block is complete, not a diff, so the file is readable on its own.
-- The `changes` block must agree with the diff between this graph and the baseline;
-  a test must verify that agreement in phase 7.
+- `changes` must agree with the diff between this graph and the baseline.
+- The three files are imported as JSON modules and validated by
+  `createExperimentSet`.
 
 ## 5. Run protocol
 
 Every experiment is run with:
 
 1. The same resolved options object (`resolvePagerankOptions` once, reused).
-2. The same `danglingPolicy`.
-3. The same seed-free deterministic procedure (there is no randomness in the engine).
+2. The same `danglingPolicy` (`uniform`).
+3. The same deterministic procedure (there is no randomness in the engine).
 4. The same canonical node order, taken from the baseline graph.
 
-Recorded with each result: the options actually used, `iterationCount`, `converged`,
-`convergedBy`. A comparison of runs with different options is invalid and must be
-refused, not silently rendered.
+Recorded with each result: the options actually used, `iterationCount`,
+`converged`, `convergedBy`, `distances` and `resultsStale`. A comparison of runs
+with different options is refused with `ERR_OPTIONS_MISMATCH`.
 
 ## 6. Comparison output
 
-For the interface, per experiment (baseline row included with zero deltas):
+The comparison panel and `compareExperiments` expose, per experiment (the baseline
+row is included with zero deltas):
 
 | Field | Meaning |
 | --- | --- |
@@ -107,48 +161,26 @@ For the interface, per experiment (baseline row included with zero deltas):
 | `rankChanges` | `previousRank`, `currentRank`, `rankDelta`, `scoreDelta` per page |
 | `iterationCount` | Iterations needed by this network |
 | `converged` / `convergedBy` | Whether and why it stopped |
+| `resultsStale` | Whether the graph changed after the run |
 
-Integrity rules:
+Integrity rules, covered by tests:
 
 - Score deltas sum to 0 within `1e-9` (probability is conserved).
 - The baseline row is all zeros.
 - A page that moved up has `rankDelta > 0` and a smaller rank number.
-- Iteration counts are reported per experiment; they may differ, and that difference
-  is itself educational.
+- Iteration counts may differ; that difference is itself educational.
 
-## 7. Acceptance criteria for phase 7
+## 7. Acceptance evidence
 
-- [ ] Three experiment files exist, each valid per `validateExperimentSet`.
-- [ ] Every experiment runs and yields a probability vector summing to 1 ± `1e-12`.
-- [ ] At least one ranking change occurs in each modification, and it is explained in
-      the `description`.
-- [ ] `compareExperiments` output satisfies the integrity rules above, proven by
-      tests.
-- [ ] No result is hard-coded in a data file, a test fixture or the UI.
-- [ ] The interface shows the changed edge and the affected pages.
+- [x] Three experiment files exist and pass `validateExperimentSet`.
+- [x] Every experiment yields a probability vector summing to 1 ± `1e-12`.
+- [x] Each modification produces a ranking change, explained in its description.
+- [x] `compareExperiments` satisfies the integrity rules, proven in
+      `tests/unit/experiments/experiment.test.js`.
+- [x] No result is hard-coded in a data file, a test fixture or the UI.
+- [x] The interface shows the changed edge and the affected pages.
 
-If a modification turns out to produce no visible change, the network, not the
-rule, is wrong: choose a different edge and document why.
-
-## 8. Decisions still open
-
-These must be settled before phase 7 is finished:
-
-1. **The exact edges** of the baseline and of both modifications. They are chosen
-   once the engine exists, so their effect can be measured instead of guessed.
-2. **Whether the baseline contains a dangling page.** This is not a free choice: it
-   depends on the dangling-page policy decision
-   (`decisions/0002-dangling-page-policy.md`). Including a dangling page makes the
-   handling visible; excluding it keeps the first comparison simpler. Record the
-   outcome.
-3. **Page labels and ids** (for example `page-a`…`page-f`, or topic names such as
-   `home`, `blog`, `docs`). Topic names read better in a presentation; ids must stay
-   stable and URL-safe.
-4. **Exact wording** of each `description`.
-
-None of these may be resolved by inventing data in this boilerplate.
-
-## 9. Non-goals
+## 8. Non-goals
 
 - More than two modifications.
 - Comparing runs with different damping factors or stopping criteria.

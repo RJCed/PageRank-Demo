@@ -2,95 +2,109 @@
 
 ## What exists today
 
-Two structural test files, both passing, neither testing mathematics:
+The suite is unit-level and runs in Node through Vitest. It has **111 passing
+tests in 7 files**:
 
-| File | Purpose |
-| --- | --- |
-| `tests/unit/boilerplate.test.js` | Config values (damping 0.85, undecided dangling policy), option validation, the state store, and that a representative sample of placeholders throws `ERR_NOT_IMPLEMENTED`. |
-| `tests/unit/architecture.test.js` | Enforces the layer boundaries by scanning static, re-export and dynamic import specifiers after stripping comments, and checks that `src/` has no default exports. |
+| File | Tests | Covers |
+| --- | --- | --- |
+| `tests/unit/graph/graph.test.js` | 18 | Graph creation, canonical order, validation issues, project scope, immutable editing, page limit, last-page guard. |
+| `tests/unit/math/matrices.test.js` | 15 | Node order, shape checks, adjacency orientation, raw transition matrix, column sums, stochasticity, matrix-vector multiplication. |
+| `tests/unit/math/vectors.test.js` | 8 | Uniform and teleportation vectors, normalisation, probability invariant, dimension errors. |
+| `tests/unit/math/pagerank.test.js` | 26 | Dangling policy (including an explicitly undecided policy), damped step, hand-computed vectors, convergence boundary, iteration limit, ranking, engine results, determinism. |
+| `tests/unit/experiments/experiment.test.js` | 21 | Experiment creation, result attachment, stale marking, three-experiment validation, comparison, score deltas, rank changes, mismatched node sets/options. |
+| `tests/unit/config-and-state.test.js` | 15 | Damping defaults, option validation, convergence modes, eight-page configuration, state snapshots, immutability, subscribers. |
+| `tests/unit/architecture.test.js` | 8 | Layer boundaries, no default exports, config leaf rule, no UI imports of math/services. |
 
-Everything else in `tests/` is documentation of tests to write. That is
-intentional: a mathematical test that passes against a placeholder would be a lie.
+There are no automated DOM tests. UI behaviour is verified manually in Chrome;
+see the browser checklist below.
 
 ## Commands
 
 ```bash
-npm test           # vitest run, the gate
-npm run test:watch # during a phase
+npm test           # vitest run, the gate (111 tests)
+npm run test:watch # during development
+npm run build      # production build, also part of the gate
 ```
-
-No coverage provider is installed. `@vitest/coverage-v8` is added only when there is
-real implementation to measure; adding it now would report a meaningless number.
 
 CI runs the same gate: `.github/workflows/deploy-pages.yml` executes `npm ci`,
 `npm test` and `npm run build` on every push to `main`, every pull request and
 manual dispatch. The Pages deploy job runs only from `main` and only after the
-build job passes. It does not need Pages to be enabled for the tests to run.
+build job passes. It does not need Pages to be enabled for tests to run.
 
 ## Structure
 
-```
+```text
 tests/
   unit/
-    boilerplate.test.js        structural, present
-    architecture.test.js       structural, present
-    math/README.md             planned mathematical tests (+ future *.test.js)
-    graph/README.md            planned graph/experiment tests
-    experiments/README.md      planned comparison tests
-  integration/README.md        planned end-to-end service tests
-  fixtures/README.md           shared JSON inputs (empty by design)
+    architecture.test.js       layer boundaries, exports
+    config-and-state.test.js   constants, options, state store
+    graph/graph.test.js        graph model and editing
+    math/matrices.test.js      matrices and multiplication
+    math/vectors.test.js       probability vectors
+    math/pagerank.test.js      dangling policy, iteration, convergence, ranking
+    experiments/experiment.test.js  experiment set and comparison
+    .../README.md              notes beside each layer
+  integration/README.md        explains why there is no separate integration layer
+  fixtures/README.md           fixtures are inline in tests; no JSON files
 ```
 
-Naming: `<module>.test.js`, for example
-`tests/unit/math/transition-matrix.test.js`. One test file per module under test;
-helpers stay inside the file until a second file needs them.
+Naming: `<subject>.test.js`, one file per layer/concern. Helpers stay inside the
+file until a second file needs them.
 
 ## Rules
 
-1. **Red first.** Every phase starts with the failing test from the matching README
-   table. A test written after the code tends to describe what the code does.
-2. **Test behaviour, not internals.** Call exported functions with plain arrays.
+1. **Test behaviour, not internals.** Call exported functions with plain arrays.
    Never assert on private helpers or on the number of loops.
-3. **Explicit tolerances.** `toBeCloseTo(expected, 12)` for computed values,
+2. **Explicit tolerances.** `toBeCloseTo(expected, 12)` for computed values,
    `toBe` only for exact arithmetic on small integers and for structure.
-4. **No committed answers.** Fixtures contain inputs only; expected values live in
-   the test file, so a wrong implementation cannot "agree" with a stored answer.
-5. **No DOM in unit tests.** The math and domain layers are pure. DOM tests arrive
-   with phases 9-10, either through `jsdom` or through real-browser checks with the
-   Chrome DevTools MCP.
-6. **Determinism.** Anything with time, randomness or iteration order in it must be
-   made deterministic before it is tested. The engine has none of these.
-7. **A test must be able to fail.** When a test passes on the first run against new
+3. **No committed answers.** Tests build their own small networks; expected values
+   live in the test file, so a wrong implementation cannot "agree" with a stored
+   answer.
+4. **No DOM in unit tests.** The math and domain layers are pure. Browser checks are
+   manual, described below.
+5. **Determinism.** The engine has no time or randomness. Ranking ties break on
+   node id.
+6. **A test must be able to fail.** When a test passes on the first run against new
    code, temporarily break the code and confirm the test notices.
 
 ## Invariants under test
 
-From [mathematical-conventions.md](mathematical-conventions.md). Every one needs at
-least one test before its phase is complete.
+From [mathematical-conventions.md](mathematical-conventions.md).
 
-| Id | Invariant | Test location | Phase |
-| --- | --- | --- | --- |
-| I1 | `M` is square, `n = nodeIds.length` | `unit/math/transition-matrix.test.js` | 2 |
-| I2 | Every column of the resolved `M` sums to 1 ± `1e-12`; a raw matrix with a dangling column is explicitly not stochastic | `unit/math/transition-matrix.test.js` | 2/4 |
-| I3 | Every entry of `M` is ≥ 0 | `unit/math/transition-matrix.test.js` | 2 |
-| I4 | Every vector length equals `n` | `unit/math/*` dimension cases | 2-5 |
-| I5 | `r[i] ≥ 0` and `Σ r[i] = 1 ± 1e-12` | `unit/math/probability-vector.test.js` | 3 |
-| I6 | `r(k+1)` is always a probability vector | `unit/math/iteration.test.js` | 5 |
-| I7 | Ranking covers all pages, ranks `1..n` | `unit/math/ranking.test.js` | 6 |
-| I8 | Comparison deltas sum to 0 ± `1e-9` | `unit/experiments/comparison.test.js` | 7 |
-| I9 | Same graph + options ⇒ identical scores | `unit/math/pagerank-engine.test.js` | 5 |
+| Id | Invariant | Where |
+| --- | --- | --- |
+| I1 | `M` is square, `n = nodeIds.length` | `matrices.test.js` |
+| I2 | Every column of the resolved `M` sums to 1 ± `1e-12`; a raw matrix with a dangling column is explicitly not stochastic | `matrices.test.js`, `pagerank.test.js` |
+| I3 | Every entry of `M` is ≥ 0 | `matrices.test.js` |
+| I4 | Every vector length equals `n` | `matrices.test.js`, `vectors.test.js`, `pagerank.test.js` |
+| I5 | `r[i] ≥ 0` and `Σ r[i] = 1 ± 1e-12` | `vectors.test.js`, `pagerank.test.js` |
+| I6 | `r(k+1)` is always a probability vector | `pagerank.test.js` |
+| I7 | Ranking covers all pages, ranks `1..n` | `pagerank.test.js` |
+| I8 | Comparison deltas sum to 0 ± `1e-9` | `experiment.test.js` |
+| I9 | Same graph + options ⇒ identical scores | `pagerank.test.js` |
+| I10 | A graph edit after a run marks results stale | `experiment.test.js` |
 
 ## Failure-path coverage
 
-Every documented error code needs a test that triggers it:
+Thrown error codes asserted in the suite:
 
-`ERR_DIMENSION_MISMATCH`, `ERR_INVALID_VECTOR`, `ERR_DANGLING_POLICY_UNDECIDED`,
-`ERR_GRAPH_INVALID`, `ERR_UNKNOWN_NODE`, `ERR_DUPLICATE_EDGE`,
-`ERR_EDGE_NOT_FOUND`, `ERR_NODE_SET_MISMATCH`, `ERR_EXPERIMENTS_NOT_RUN`,
-`ERR_EXPERIMENT_SET_INVALID`, `ERR_OPTIONS_MISMATCH`.
+`ERR_DIMENSION_MISMATCH`, `ERR_INVALID_VECTOR`, `ERR_GRAPH_INVALID`,
+`ERR_DANGLING_POLICY_UNDECIDED`, `ERR_UNKNOWN_NODE`, `ERR_DUPLICATE_EDGE`,
+`ERR_NODE_SET_MISMATCH`, `ERR_EXPERIMENTS_NOT_RUN`, `ERR_OPTIONS_MISMATCH`.
 
-Assert on `error.code`, not on the message text, except in the one test that pins
-the placeholder message.
+Validation issue codes asserted in the suite:
+
+`NODE_COUNT_OUT_OF_SCOPE`, `DUPLICATE_NODE_ID`, `UNKNOWN_NODE`,
+`DUPLICATE_EDGE`, `INVALID_LABEL`, `MISSING_NODE_IDS`, `MISSING_OPTIONS`,
+`SCORE_LENGTH_MISMATCH`, `INVALID_RANKING`, `EXPERIMENT_COUNT`,
+`BASELINE_COUNT`, `NODE_ORDER_MISMATCH`, `OPTIONS_MISMATCH`,
+`CHANGES_MISMATCH`.
+
+Not every error code in `src/utils/README.md` has a dedicated test yet; the
+remaining ones are exercised indirectly or documented as contract. Add a test
+when a code becomes part of user-visible behaviour.
+
+Assert on `error.code` or `issues[].code`, not on message text.
 
 ## Numerical guidance
 
@@ -101,24 +115,38 @@ the placeholder message.
 | Convergence tolerance | the configured value, default `1e-9` |
 | Score deltas | `toBeCloseTo(value, 9)` |
 | L1 distances | `toBeCloseTo(value, 12)` |
-| Displayed rounding | tested in the view layer only, never in the engine |
+| Displayed rounding | tested by eye, never in the engine |
 
-Do not assert a specific iteration count unless the graph and options are pinned in
-that test. Convergence speed is data-dependent; the *criterion* is what matters.
+Do not assert a specific iteration count unless the graph and options are pinned
+in that test. The shipped experiments are pinned on purpose; their verified counts
+(47, 28, 75) are recorded in
+[experiment-specification.md](experiment-specification.md).
 
-## Planned test suites
+## Browser checklist
 
-The tables live beside the tests, not here:
+Performed in Chrome with the dev server at 1920×895 and an emulated 390×844
+mobile viewport:
 
-- `tests/unit/math/README.md` — matrices, multiplication, vectors, dangling pages,
-  iteration, convergence, ranking.
-- `tests/unit/graph/README.md` — graph model, validation, experiments.
-- `tests/unit/experiments/README.md` — comparison and conservation of probability.
-- `tests/integration/README.md` — service → engine → domain chains.
+- Boot with six pages and ten links; no console errors.
+- Run: converges in 47 iterations; node sizes, ranking and comparison update.
+- Step: one real vector per click; Step disables at the end.
+- Play and Pause: playback freezes and resumes at the current iteration; after
+  manual stepping, Play continues from the recorded step.
+- Add pages to eight; the ninth shows the explicit limit message.
+- Duplicate link and self-link are rejected with a readable message.
+- Delete a page removes its links; Undo restores the graph.
+- A graph edit shows the stale banner and stale experiment marker; rerun clears it.
+- Switching experiments preserves each experiment's links and results.
+- Iteration-limit mode stops at 100 and labels the outcome correctly.
+- Mathematical details open, matrices match the graph order, history is real.
+- Help dialog, theme toggle, keyboard focus and Escape work.
+- No horizontal overflow at 390 px; toolbar stays one row; inspector is usable.
+- `prefers-reduced-motion` removes movement without hiding state changes.
 
-## Manual checks that stay manual
+## Known gaps
 
-- Visual quality of the graph layout and animations (phase 8-10).
-- Keyboard navigation across the panel grid.
-- Contrast of the dark theme in a real browser.
-- Whether the score animation actually communicates change without distracting.
+- No automated DOM or drag-and-drop test; the browser checklist is manual.
+- No coverage provider is installed. Adding one is reasonable, but the current
+  suite is deliberately focused on invariants rather than a percentage.
+- No integration test directory; the service → engine chain is covered indirectly
+  through `experiment.test.js` and `config-and-state.test.js`.

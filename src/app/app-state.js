@@ -20,12 +20,12 @@ import { APP_CONFIG } from '../config/app-config.js';
  * State shared by the controller and the panels.
  *
  * @typedef {object} AppState
- * @property {string} status - Lifecycle marker. `"boilerplate"` until real data
- *   flows through the services.
+ * @property {string} status - Lifecycle marker. `ready` once the app has loaded
+ *   its experiments.
  * @property {import('../domain/graph/graph-model.js').WebGraph|null} graph -
  *   Currently displayed network, if any.
  * @property {import('../domain/experiments/experiment-model.js').Experiment[]} experiments -
- *   Experiments of the current session, empty until phase 7.
+ *   Experiments of the current session.
  * @property {string|null} activeExperimentId - Experiment shown in the panels.
  * @property {number} iterationIndex - Index into the displayed iteration history,
  *   starting at 0 for the initial vector.
@@ -33,13 +33,31 @@ import { APP_CONFIG } from '../config/app-config.js';
  *   `iterationIndex`, or `null` before a run starts. The simulation panel reads
  *   this; the `IterationRun` driver itself lives in the controller because it is
  *   behaviour, not state.
- * @property {number[]|null} scores - Final scores of the last completed run.
+ * @property {number[]|null} scores - Scores of the displayed frame. Before a run
+ *   starts this is `null`; after a run it is the final PageRank vector.
+ * @property {Array<{nodeId: string, index: number, score: number, rank: number}>|null} ranking -
+ *   Ranking of `scores`, or `null` before a run.
+ * @property {number[][]|null} iterationHistory - One vector per iteration,
+ *   including the initial uniform vector.
+ * @property {number[]|null} distances - L1 distance per iteration; index 0 is 0.
  * @property {import('../services/pagerank-service.js').MatrixView|null} matrixView -
- *   Matrices for the matrix panel, or `null` until phase 4 provides them. The
- *   controller obtains this from the service; the panel never imports it.
+ *   Matrices for the mathematical details. The controller obtains this from the
+ *   service; the panel never imports it.
  * @property {import('../services/experiment-service.js').ExperimentComparison|null} comparison -
- *   Latest baseline comparison, or `null` until phase 7.
+ *   Latest baseline comparison, or `null` when not every experiment has results.
  * @property {string|null} error - Last error message shown to the user.
+ * @property {string|null} selectedNodeId - Selected page, or `null`.
+ * @property {{ source: string, target: string }|null} selectedEdge - Selected
+ *   hyperlink, or `null`.
+ * @property {boolean} connectionMode - True while the user is choosing a link
+ *   source and target.
+ * @property {string|null} connectionSourceId - Source page chosen in link mode.
+ * @property {'idle'|'running'|'paused'|'converged'|'limit'|'stale'} simulationStatus -
+ *   State of the PageRank playback.
+ * @property {{ iterationCount: number, converged: boolean, convergedBy: string|null, finished: boolean, options: object }|null} resultMeta -
+ *   Metadata for the displayed frame.
+ * @property {object|null} pagerankOptions - Resolved options used for the next
+ *   run. `null` until the controller initialises them.
  */
 
 /**
@@ -55,14 +73,25 @@ const STATE_KEYS = Object.freeze([
   'iterationIndex',
   'currentVector',
   'scores',
+  'ranking',
+  'iterationHistory',
+  'distances',
   'matrixView',
   'comparison',
   'error',
+  'selectedNodeId',
+  'selectedEdge',
+  'connectionMode',
+  'connectionSourceId',
+  'simulationStatus',
+  'resultMeta',
+  'pagerankOptions',
 ]);
 
 /**
- * State every session starts from. Everything is empty on purpose: the
- * boilerplate must not display invented data.
+ * State every session starts from. Derived values are empty until the
+ * controller initialises the graph and runs the engine: the interface never
+ * displays invented scores.
  *
  * Treat this object as a template, not as a value to share: `createAppState`
  * deep-clones it.
@@ -77,9 +106,19 @@ export const INITIAL_STATE = Object.freeze({
   iterationIndex: 0,
   currentVector: null,
   scores: null,
+  ranking: null,
+  iterationHistory: null,
+  distances: null,
   matrixView: null,
   comparison: null,
   error: null,
+  selectedNodeId: null,
+  selectedEdge: null,
+  connectionMode: false,
+  connectionSourceId: null,
+  simulationStatus: 'idle',
+  resultMeta: null,
+  pagerankOptions: null,
 });
 
 /**
@@ -146,21 +185,37 @@ function assertStateShape(value) {
   if (!Number.isInteger(value.iterationIndex) || value.iterationIndex < 0) {
     throw new TypeError('iterationIndex must be a non-negative integer.');
   }
-  for (const field of ['currentVector', 'scores']) {
+  for (const field of [
+    'currentVector',
+    'scores',
+    'ranking',
+    'iterationHistory',
+    'distances',
+  ]) {
     if (value[field] !== null && !Array.isArray(value[field])) {
       throw new TypeError(`${field} must be an array or null.`);
     }
   }
-  if (value.activeExperimentId !== null && typeof value.activeExperimentId !== 'string') {
-    throw new TypeError('activeExperimentId must be a string or null.');
+  for (const field of ['activeExperimentId', 'selectedNodeId', 'connectionSourceId']) {
+    if (value[field] !== null && typeof value[field] !== 'string') {
+      throw new TypeError(`${field} must be a string or null.`);
+    }
   }
-  for (const field of ['graph', 'matrixView', 'comparison']) {
+  for (const field of ['graph', 'matrixView', 'comparison', 'selectedEdge', 'resultMeta', 'pagerankOptions']) {
     if (value[field] !== null && (typeof value[field] !== 'object' || Array.isArray(value[field]))) {
       throw new TypeError(`${field} must be an object or null.`);
     }
   }
-  if (value.error !== null && typeof value.error !== 'string') {
-    throw new TypeError('error must be a string or null.');
+  for (const field of ['error']) {
+    if (value[field] !== null && typeof value[field] !== 'string') {
+      throw new TypeError(`${field} must be a string or null.`);
+    }
+  }
+  if (typeof value.connectionMode !== 'boolean') {
+    throw new TypeError('connectionMode must be a boolean.');
+  }
+  if (!['idle', 'running', 'paused', 'converged', 'limit', 'stale'].includes(value.simulationStatus)) {
+    throw new TypeError('simulationStatus is not a supported status.');
   }
 }
 

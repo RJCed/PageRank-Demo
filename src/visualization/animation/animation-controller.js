@@ -8,8 +8,6 @@
  * @module visualization/animation/animation-controller
  */
 
-import { notImplemented } from '../../utils/not-implemented.js';
-
 /**
  * Handle returned by {@link createAnimationController}.
  *
@@ -18,6 +16,7 @@ import { notImplemented } from '../../utils/not-implemented.js';
  *   Playback of a pre-computed sequence.
  * @property {() => void} pause - Stops playback, keeping the current frame.
  * @property {() => void} stop - Stops playback and resets to the first frame.
+ * @property {() => boolean} isPlaying - True while a timer is pending.
  * @property {() => void} destroy - Cancels timers and releases listeners.
  */
 
@@ -28,10 +27,88 @@ import { notImplemented } from '../../utils/not-implemented.js';
  * @param {number} [options.frameDurationMs] - Delay between frames.
  * @returns {AnimationController} Controller handle.
  *
- * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
- *
- * TODO: Implement in roadmap phase 10, honouring `prefers-reduced-motion`.
+ * @throws {RangeError} If `frameDurationMs` is negative or not finite.
  */
-export function createAnimationController(options) {
-  throw notImplemented('createAnimationController');
+export function createAnimationController(options = {}) {
+  const { frameDurationMs = 520 } = options;
+  if (!Number.isFinite(frameDurationMs) || frameDurationMs < 0) {
+    throw new RangeError('frameDurationMs must be a non-negative finite number.');
+  }
+
+  let timer = null;
+  let playing = false;
+  let steps = [];
+  /** @type {((step: unknown, index: number) => void)|null} */
+  let onFrame = null;
+  let index = 0;
+
+  function clearTimer() {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  }
+
+  function scheduleNext() {
+    clearTimer();
+    if (!playing || index >= steps.length) {
+      playing = false;
+      return;
+    }
+    timer = setTimeout(() => {
+      if (!playing) {
+        return;
+      }
+      const currentIndex = index;
+      index += 1;
+      try {
+        onFrame?.(steps[currentIndex], currentIndex);
+      } catch (error) {
+        playing = false;
+        clearTimer();
+        throw error;
+      }
+      scheduleNext();
+    }, frameDurationMs);
+  }
+
+  return {
+    play(nextSteps, frameCallback) {
+      if (!Array.isArray(nextSteps) || nextSteps.length === 0) {
+        return;
+      }
+      if (typeof frameCallback !== 'function') {
+        throw new TypeError('play expects a frame callback.');
+      }
+      clearTimer();
+      steps = nextSteps;
+      onFrame = frameCallback;
+      index = 0;
+      playing = true;
+
+      const firstIndex = 0;
+      index = 1;
+      frameCallback(steps[firstIndex], firstIndex);
+      scheduleNext();
+    },
+    pause() {
+      playing = false;
+      clearTimer();
+    },
+    stop() {
+      playing = false;
+      clearTimer();
+      index = 0;
+    },
+    isPlaying() {
+      return playing;
+    },
+    destroy() {
+      playing = false;
+      clearTimer();
+      steps = [];
+      onFrame = null;
+      index = 0;
+    },
+  };
 }

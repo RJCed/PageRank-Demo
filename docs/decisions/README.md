@@ -7,7 +7,7 @@ supersedes an earlier one.
 | ADR | Title | Status |
 | --- | --- | --- |
 | [0001](0001-technology-stack.md) | Technology stack: vanilla ES modules, Vite, D3, Vitest | Accepted |
-| [0002](0002-dangling-page-policy.md) | Dangling-page policy | **Proposed — decision required before phase 4** |
+| [0002](0002-dangling-page-policy.md) | Dangling-page policy: uniform redistribution | Accepted |
 
 ## Statuses
 

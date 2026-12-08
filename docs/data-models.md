@@ -72,11 +72,14 @@ remain usable in documentation and unit tests.
 Validation returns issues instead of throwing, so the interface can list them all.
 A caller that must stop on invalid input throws itself, using the issue codes.
 
-Issue codes in use or planned: `NODE_COUNT_OUT_OF_SCOPE`, `DUPLICATE_NODE_ID`,
+Issue codes in use: `NODE_COUNT_OUT_OF_SCOPE`, `DUPLICATE_NODE_ID`,
 `UNKNOWN_NODE`, `DUPLICATE_EDGE`, `INVALID_LABEL`, `MISSING_NODE_IDS`,
 `SCORE_LENGTH_MISMATCH`, `INVALID_RANKING`, `EXPERIMENT_COUNT`, `BASELINE_COUNT`,
 `NODE_ORDER_MISMATCH`, `MISSING_OPTIONS`, `OPTIONS_MISMATCH`,
-`VALIDATION_NOT_IMPLEMENTED`.
+`DUPLICATE_EXPERIMENT_ID`, `INVALID_EXPERIMENT`, `INVALID_GRAPH`, `INVALID_ID`,
+`INVALID_NAME`, `INVALID_DESCRIPTION`, `INVALID_CHANGES`, `INVALID_HISTORY`,
+`INVALID_ITERATION_COUNT`, `INVALID_NODE`, `INVALID_EDGE`, `INVALID_OPTIONS`,
+`INVALID_SCORES`, `MISSING_NODES`, `MISSING_EDGES`.
 
 ## 3. PageRank options
 
@@ -87,7 +90,7 @@ Issue codes in use or planned: `NODE_COUNT_OUT_OF_SCOPE`, `DUPLICATE_NODE_ID`,
  * @property {number} maxIterations       // integer 1..10000, default 100
  * @property {number} tolerance           // (0, 1), default 1e-9
  * @property {string} convergenceMode     // 'iterations' | 'tolerance'
- * @property {string|null} danglingPolicy // null until the decision is accepted
+ * @property {string|null} danglingPolicy // 'uniform' in every app run; null is rejected
  */
 ```
 
@@ -109,6 +112,7 @@ first real comparison.
  * @property {number[]} scores
  * @property {RankingEntry[]} ranking
  * @property {number[][]} iterationHistory  // [iteration][pageIndex]
+ * @property {number[]} distances           // L1 change per iteration; index 0 is 0
  * @property {number} iterationCount
  * @property {boolean} converged
  * @property {string} convergedBy          // 'tolerance' | 'iterations' | 'max-iterations'
@@ -166,11 +170,13 @@ through a JSDoc type reference.
  * @property {string[]|null} nodeIds
  * @property {number[]|null} scores
  * @property {number[][]|null} iterationHistory
+ * @property {number[]|null} distances       // L1 change per iteration; index 0 is 0
  * @property {RankingEntry[]|null} ranking
  * @property {number|null} iterationCount
  * @property {boolean|null} converged
  * @property {string|null} convergedBy
  * @property {PagerankOptions|null} options
+ * @property {boolean} resultsStale          // graph changed after these results
  */
 ```
 
@@ -183,23 +189,40 @@ until the experiment has run, and every experiment in a compared set must store 
 identical object; otherwise the comparison is invalid (`ERR_OPTIONS_MISMATCH`).
 This is what makes the three experiments an honest A/B comparison.
 
-Example JSON excerpt for the planned `src/data/experiments/baseline.json` (the file
-does not exist yet). It is deliberately a two-page excerpt: the shipped baseline
-must have 6-8 pages, but a short example stays readable and remains structurally
-valid. Results are omitted because they are computed at runtime and must never be
-committed:
+`resultsStale` is `true` when the graph was edited after the results were
+computed. The old numbers remain visible behind a stale label until the user
+reruns; they are never silently presented as current.
+
+The shipped baseline file `src/data/experiments/baseline.json` uses the real
+network: `home, blog, docs, about, store, support`, with ten edges. Results are
+omitted because they are computed at runtime and must never be committed:
 
 ```json
 {
   "id": "baseline",
   "name": "Baseline network",
-  "description": "Illustrative excerpt; modification-1 and modification-2 are derived from it.",
+  "description": "The starting network: Home collects links from four pages, while Support is a dead end and Store has no incoming links.",
   "graph": {
     "nodes": [
-      { "id": "page-a", "label": "Page A" },
-      { "id": "page-b", "label": "Page B" }
+      { "id": "home", "label": "Home" },
+      { "id": "blog", "label": "Blog" },
+      { "id": "docs", "label": "Docs" },
+      { "id": "about", "label": "About" },
+      { "id": "store", "label": "Store" },
+      { "id": "support", "label": "Support" }
     ],
-    "edges": [{ "source": "page-a", "target": "page-b" }]
+    "edges": [
+      { "source": "home", "target": "blog" },
+      { "source": "home", "target": "docs" },
+      { "source": "home", "target": "about" },
+      { "source": "blog", "target": "home" },
+      { "source": "blog", "target": "support" },
+      { "source": "docs", "target": "home" },
+      { "source": "docs", "target": "blog" },
+      { "source": "about", "target": "home" },
+      { "source": "store", "target": "home" },
+      { "source": "store", "target": "docs" }
+    ]
   }
 }
 ```
@@ -216,13 +239,17 @@ the interface must distinguish "not run" from "score of zero".
  * @property {PagerankOptions} options
  * @property {Array<{
  *   experimentId: string,
+ *   name: string,
+ *   description: string,
+ *   changes: { add: GraphEdge[], remove: GraphEdge[] }|null,
  *   scores: number[],
  *   ranking: RankingEntry[],
  *   scoreDeltas: number[],
  *   rankChanges: RankChange[],
  *   iterationCount: number,
  *   converged: boolean,
- *   convergedBy: string
+ *   convergedBy: string,
+ *   resultsStale: boolean
  * }>} experiments
  */
 ```
@@ -241,6 +268,9 @@ comparison uses one resolved option set for all runs.
  * @property {number[][]} transition           // raw; dangling columns are zero
  * @property {number[][]} resolvedTransition   // after the dangling policy
  * @property {number[]} danglingIndices
+ * @property {number[]} outdegrees             // outgoing links per page
+ * @property {number[]} rawColumnSums
+ * @property {number[]} resolvedColumnSums
  * @property {PagerankOptions} options
  */
 ```
@@ -255,26 +285,36 @@ individual matrices to `visualization/matrices/matrix-renderer.js`.
 ```js
 /**
  * @typedef {object} AppState
- * @property {string} status                 // 'boilerplate' | 'ready' | 'error'
+ * @property {string} status                 // 'ready' | 'error'
  * @property {WebGraph|null} graph
  * @property {Experiment[]} experiments
  * @property {string|null} activeExperimentId
  * @property {number} iterationIndex          // 0 = initial vector
  * @property {number[]|null} currentVector    // vector at iterationIndex
- * @property {number[]|null} scores           // final scores of the last run
+ * @property {number[]|null} scores           // scores of the displayed frame
+ * @property {RankingEntry[]|null} ranking    // ranking of scores
+ * @property {number[][]|null} iterationHistory
+ * @property {number[]|null} distances        // L1 change per frame; index 0 is 0
  * @property {MatrixView|null} matrixView      // matrices for the matrix panel
  * @property {ExperimentComparison|null} comparison
  * @property {string|null} error
+ * @property {string|null} selectedNodeId
+ * @property {{ source: string, target: string }|null} selectedEdge
+ * @property {boolean} connectionMode
+ * @property {string|null} connectionSourceId
+ * @property {'idle'|'running'|'paused'|'converged'|'limit'|'stale'} simulationStatus
+ * @property {{ iterationCount: number, converged: boolean, convergedBy: string|null, finished: boolean, options: object }|null} resultMeta
+ * @property {PagerankOptions|null} pagerankOptions
  */
 ```
 
-Initial values are in `INITIAL_STATE`: everything empty, status `"boilerplate"`.
-Snapshots are deep-cloned and deeply frozen on every update, so a panel cannot
-mutate official state by keeping a reference to `graph`, `experiments`,
-`matrixView`, a vector or a nested matrix. The freeze is intentional: D3 must
-copy nodes and edges into simulation-owned objects before adding `x`, `y`, `vx` or
-`vy`. The `IterationRun` driver is
-held by the controller, not by the store: it is behaviour, not state.
+Initial values are in `INITIAL_STATE`: derived fields are empty and status is
+`"ready"` after the controller initialises the shipped experiments. Snapshots are
+deep-cloned and deeply frozen on every update, so a panel cannot mutate official
+state by keeping a reference to `graph`, `experiments`, `matrixView`, a vector or
+a nested matrix. The freeze is intentional: D3 must copy nodes and edges into
+simulation-owned objects before adding `x`, `y`, `vx` or `vy`. The `IterationRun`
+driver is held by the controller, not by the store: it is behaviour, not state.
 
 ## 10. Iteration run (interface driver)
 
@@ -282,10 +322,12 @@ held by the controller, not by the store: it is behaviour, not state.
 /**
  * @typedef {object} IterationRun
  * @property {string[]} nodeIds
+ * @property {PagerankOptions} options
  * @property {() => number[]} current
  * @property {() => number[][]} history
+ * @property {() => number[]} distances
  * @property {() => boolean} isFinished
- * @property {() => {vector: number[], iterationCount: number, converged: boolean, convergedBy: string}} next
+ * @property {() => {vector: number[], iterationCount: number, converged: boolean, convergedBy: string|null, finished: boolean, distance: number}} next
  * @property {() => void} reset
  */
 ```
@@ -297,9 +339,10 @@ panel can advance one iteration without owning a loop. `next()` returns the same
 ## 11. Data files: rules
 
 - `src/data/examples/` holds small illustrative inputs; `src/data/experiments/`
-  holds the three experiment definitions.
+  holds the three experiment definitions, imported as JSON modules and validated
+  through `createExperimentSet` → `graph-service.createGraphFromSpec`.
 - Files contain graph data and metadata only — never scores, histories or rankings.
-- Each file is loaded through `graph-service.createGraphFromSpec`, never imported as
-  a JavaScript module, so validation always runs.
+- Validation runs on import, so malformed experiment data fails loudly at startup
+  rather than rendering an empty network.
 - Fixtures in `tests/fixtures/` follow the same shapes and contain no expected
   outputs; expected values stay in the test file.

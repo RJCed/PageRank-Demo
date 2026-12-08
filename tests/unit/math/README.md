@@ -1,67 +1,30 @@
-# Planned unit tests: mathematics
+# Unit tests: mathematics
 
-No mathematical test exists yet. These are the tests to write, phase by phase,
-with the invariant each one protects. Write them **before** the implementation
-(TDD): every test here must fail with `ERR_NOT_IMPLEMENTED` today.
+`tests/unit/math/` contains three files and **49 tests**:
 
-## Phase 2 — matrices and multiplication (`adjacency-matrix`, `transition-matrix`, `matrix-vector-multiplication`)
+| File | Tests | What it proves |
+| --- | --- | --- |
+| `matrices.test.js` | 15 | Node order, shape validation, adjacency orientation, raw transition matrix, column sums, stochasticity, matrix-vector multiplication. |
+| `vectors.test.js` | 8 | Uniform/teleport vectors, normalisation, probability invariant, dimension errors. |
+| `pagerank.test.js` | 26 | Dangling policy, one damped step, hand-computed vectors, convergence boundary, iteration limit, ranking, engine result, determinism. |
 
-| Test | Expected |
-| --- | --- |
-| Adjacency matrix of a known 3-page graph | Exact 0/1 matrix with the documented row/column orientation. |
-| Adjacency matrix dimensions | `n x n`, `n === nodeIds.length`, for 6, 7 and 8 pages. |
-| Unknown node id in `nodeIds` | `RangeError`, no partial matrix returned. |
-| Transition matrix of a graph without dangling pages | Non-dangling columns sum to 1 and `isColumnStochastic(M)` is `true` for epsilon `1e-12`. |
-| Raw transition matrix with a dangling page | The dangling column is all zeros, every other column still sums to 1, and `isColumnStochastic(M)` is `false`. |
-| Column interpretation | For page `j` with 2 outgoing links, the two `M[i][j]` entries are `0.5`; the rest are `0`. |
-| Multiplication with a known matrix and vector | Exact expected vector. |
-| Multiplication with a non-square matrix | `ERR_DIMENSION_MISMATCH`. |
-| Multiplication with `vector.length !== matrix[0].length` | `ERR_DIMENSION_MISMATCH`. |
+## Key cases
 
-## Phase 3 — probability vectors
+- A hand-checked 3-page network: one step gives
+  `[0.333333, 0.191667, 0.475]`, two steps
+  `[0.453750, 0.191667, 0.354583]`, and the converged fixed point is approximately
+  `[0.387789, 0.214811, 0.397400]`.
+- A dangling column is all zeros in the raw matrix and `1/n` after the uniform
+  policy; the resolved matrix is column-stochastic and the raw input is untouched.
+- `hasConverged` is inclusive at exactly the tolerance.
+- `d = 0` returns the teleportation vector.
+- `converged` is true only for a tolerance stop; the fixed-limit modes report
+  `iterations` or `max-iterations`.
+- Ranking covers every page once, with a deterministic id tie-break.
 
-| Test | Expected |
-| --- | --- |
-| `createUniformVector(7)` | Seven entries of `1/7`, sum within `1e-12` of 1. |
-| `createUniformVector(0)` / `-1` / `2.5` | `RangeError`. |
-| `normalizeVector([1, 1, 2])` | `[0.25, 0.25, 0.5]`; input array unchanged. |
-| `normalizeVector([0, 0])` | `RangeError` (zero sum). |
-| `assertProbabilityVector` on a valid vector | Returns `true`. |
-| `assertProbabilityVector` on `[0.5, 0.6]` | `ERR_INVALID_VECTOR`. |
-| `assertProbabilityVector` on `[-0.1, 1.1]` | `ERR_INVALID_VECTOR`. |
+## Rules
 
-## Phase 4 — dangling pages
-
-| Test | Expected |
-| --- | --- |
-| Graph with one page that has no outgoing links | `findDanglingNodes` returns exactly its index. |
-| Page with only a self-link | Not reported as dangling. |
-| Selected policy applied to a raw dangling column | Column sums to 1; the other columns are byte-for-byte unchanged; the raw input is not mutated. |
-| `applyDanglingPolicy` with `danglingPolicy: null` | `ERR_DANGLING_POLICY_UNDECIDED`. |
-| Every policy in `DANGLING_POLICY_OPTIONS` | Produces a column-stochastic matrix on the same graph; `uniform` and `self-link` produce different columns, so the test can tell them apart. |
-
-## Phase 5 — damped iteration
-
-| Test | Expected |
-| --- | --- |
-| One step on a known 2x2 matrix | Matches the hand-computed result. |
-| Step output is a probability vector | Sum is 1 within `1e-12`; all entries non-negative. |
-| `dampingFactor: 0` | Result equals the teleportation vector. |
-| `resolvePagerankOptions({ dampingFactor: 1 })` | `RangeError`; a non-number throws `TypeError`. |
-| 100 steps on a small graph | Vector stays a probability vector (no drift, no negatives). |
-
-## Phase 6 — convergence and ranking
-
-| Test | Expected |
-| --- | --- |
-| `vectorL1Distance([0.5, 0.5], [0.5, 0.5])` | `0`. |
-| `vectorL1Distance([1, 0], [0, 1])` | `2`. |
-| Length mismatch | `ERR_DIMENSION_MISMATCH`. |
-| `hasConverged` at exactly the tolerance | `true` (inclusive boundary). |
-| `reachedIterationLimit(100, 100)` | `true`; `(99, 100)` and `(0, 100)` are `false`. |
-| `reachedIterationLimit(-1, 100)` | `RangeError`; `0` is valid because the first check precedes every iteration. |
-| Stopping outcome | `converged: true` only for `"tolerance"`; fixed-limit mode reports `"iterations"` with `converged: false`; tolerance mode at the cap reports `"max-iterations"`. |
-| Ranking of `[0.2, 0.5, 0.3]` | Ranks `1, 2, 3` map to indices `1, 2, 0`. |
-| Ranking with a tie | Deterministic: lower node id first. |
-| Ranking completeness | `ranking.length === nodeIds.length`, ranks `1..n` with no gaps. |
-| `compareRankings` | `rankDelta = previousRank - currentRank`; `scoreDelta` matches the score difference. |
+- Compare floats with `toBeCloseTo(..., 12)`, never `toBe`.
+- Assert `error.code`, not message text.
+- Do not assert an iteration count unless the graph and options are pinned in that
+  test. The shipped experiments pin theirs on purpose.

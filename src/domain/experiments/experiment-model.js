@@ -12,7 +12,7 @@
  * @module domain/experiments/experiment-model
  */
 
-import { notImplemented } from '../../utils/not-implemented.js';
+import { cloneGraph } from '../graph/graph-model.js';
 
 /**
  * One row of a stored ranking.
@@ -64,6 +64,8 @@ import { notImplemented } from '../../utils/not-implemented.js';
  * @property {number[]|null} scores - PageRank score per node, in `nodeIds` order.
  * @property {number[][]|null} iterationHistory - One score vector per iteration,
  *   starting with the initial vector.
+ * @property {number[]|null} distances - L1 distance between consecutive vectors;
+ *   index 0 is 0, matching the engine result.
  * @property {ExperimentRankingEntry[]|null} ranking - Pages ordered by score,
  *   highest first.
  * @property {number|null} iterationCount - Number of iterations performed.
@@ -74,7 +76,42 @@ import { notImplemented } from '../../utils/not-implemented.js';
  * @property {object|null} options - Resolved options actually used for the run.
  *   `null` until results exist. Stored with the experiment so a comparison can
  *   prove that all runs used the same damping factor and stopping criterion.
+ * @property {boolean} resultsStale - True when the graph changed after the
+ *   results were computed. The numbers stay visible, but they are labelled as
+ *   out of date until the run is repeated.
  */
+
+/**
+ * Asserts that a value is a non-empty string.
+ *
+ * @param {unknown} value - Candidate.
+ * @param {string} field - Field name for the error message.
+ * @returns {string} The trimmed string.
+ *
+ * @throws {TypeError} If the value is not a non-empty string.
+ */
+function requireText(value, field) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new TypeError(`An experiment needs a non-empty ${field}.`);
+  }
+  return value.trim();
+}
+
+/**
+ * Copies a hyperlink diff.
+ *
+ * @param {ExperimentChange|null|undefined} changes - Diff to copy.
+ * @returns {ExperimentChange|null} Copy, or null.
+ */
+function copyChanges(changes) {
+  if (changes === null || changes === undefined) {
+    return null;
+  }
+  return {
+    add: (changes.add ?? []).map((edge) => ({ source: edge.source, target: edge.target })),
+    remove: (changes.remove ?? []).map((edge) => ({ source: edge.source, target: edge.target })),
+  };
+}
 
 /**
  * Creates an experiment with results explicitly unset.
@@ -89,12 +126,32 @@ import { notImplemented } from '../../utils/not-implemented.js';
  *   set to `null`; `changes` is copied or `null`.
  *
  * @throws {TypeError} If required fields are missing or mistyped.
- * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
- *
- * TODO: Implement in roadmap phase 7.
  */
 export function createExperiment(spec) {
-  throw notImplemented('createExperiment');
+  if (spec === null || typeof spec !== 'object' || Array.isArray(spec)) {
+    throw new TypeError('createExperiment expects an experiment specification object.');
+  }
+  if (spec.graph === null || typeof spec.graph !== 'object') {
+    throw new TypeError('An experiment needs a graph.');
+  }
+
+  return {
+    id: requireText(spec.id, 'id'),
+    name: requireText(spec.name, 'name'),
+    description: requireText(spec.description, 'description'),
+    graph: cloneGraph(spec.graph),
+    changes: copyChanges(spec.changes),
+    nodeIds: null,
+    scores: null,
+    iterationHistory: null,
+    distances: null,
+    ranking: null,
+    iterationCount: null,
+    converged: null,
+    convergedBy: null,
+    options: null,
+    resultsStale: false,
+  };
 }
 
 /**
@@ -116,10 +173,58 @@ export function createExperiment(spec) {
  *   the experiment so comparisons can check that they match.
  * @returns {Experiment} New experiment object with results filled in.
  *
- * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
- *
- * TODO: Implement in roadmap phase 7.
+ * @throws {TypeError} If the result is missing a required field.
+ * @throws {Error} With `code === 'ERR_DIMENSION_MISMATCH'` when a result vector
+ *   length does not match the graph.
  */
 export function withResults(experiment, result) {
-  throw notImplemented('withResults');
+  if (result === null || typeof result !== 'object') {
+    throw new TypeError('withResults expects a result object.');
+  }
+  for (const field of ['nodeIds', 'scores', 'iterationHistory', 'distances', 'ranking']) {
+    if (!Array.isArray(result[field])) {
+      throw new TypeError(`The result is missing the ${field} array.`);
+    }
+  }
+  if (result.options === null || typeof result.options !== 'object') {
+    throw new TypeError('The result is missing the resolved options.');
+  }
+
+  const nodeCount = experiment.graph.nodes.length;
+  if (result.scores.length !== nodeCount || result.nodeIds.length !== nodeCount) {
+    const error = new RangeError(
+      `The result has ${result.scores.length} scores for ${nodeCount} pages.`,
+    );
+    error.code = 'ERR_DIMENSION_MISMATCH';
+    throw error;
+  }
+
+  return {
+    ...experiment,
+    nodeIds: [...result.nodeIds],
+    scores: [...result.scores],
+    iterationHistory: result.iterationHistory.map((vector) => [...vector]),
+    distances: [...result.distances],
+    ranking: result.ranking.map((entry) => ({ ...entry })),
+    iterationCount: result.iterationCount,
+    converged: result.converged,
+    convergedBy: result.convergedBy,
+    options: { ...result.options },
+    resultsStale: false,
+  };
+}
+
+/**
+ * Returns a copy of an experiment marked stale.
+ *
+ * Used when a graph edit invalidates the scores without discarding them. The
+ * interface keeps showing the last run and labels it out of date; only a new run
+ * clears the flag.
+ *
+ * @param {Experiment} experiment - Experiment to mark.
+ * @param {boolean} [stale=true] - New stale flag.
+ * @returns {Experiment} Copy with the flag set.
+ */
+export function markResultsStale(experiment, stale = true) {
+  return { ...experiment, resultsStale: Boolean(stale) };
 }

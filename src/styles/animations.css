@@ -1,16 +1,25 @@
 /*
  * Motion.
  *
- * Animations are reserved for changes that carry meaning: a score moving, a
- * new iteration, a panel appearing. They are short and never block input.
- * Playback must respect prefers-reduced-motion (handled globally in
- * components.css).
+ * Animations only communicate a change: a new link arriving, a notice, a
+ * selected state settling. They are short, never block input, and disappear
+ * under `prefers-reduced-motion`.
  */
 
-@keyframes panel-enter {
+@keyframes edge-reveal {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    stroke-width: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -18,29 +27,55 @@
   }
 }
 
-@keyframes status-pulse {
-  0%,
-  100% {
+@keyframes surface-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
     opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
+    transform: translateY(0);
   }
 }
 
-.panel {
-  animation: panel-enter var(--motion-slow) var(--ease-emphasized) both;
+.graph-workspace {
+  animation: surface-enter var(--motion-slow) var(--ease-emphasized) both;
 }
 
-.app-header__status {
-  animation: status-pulse 2.4s var(--ease-standard) 1;
+.panel,
+.math-section,
+.explanation-section {
+  animation: surface-enter var(--motion-slow) var(--ease-emphasized) both;
 }
 
-/* Future hooks: applied by the animation controller in roadmap phase 10. */
-.is-transitioning-score {
-  transition: opacity var(--motion-base) var(--ease-standard);
+.panel--results {
+  animation-delay: 40ms;
 }
 
-.is-converged {
-  transition: color var(--motion-base) var(--ease-standard);
+.panel--comparison {
+  animation-delay: 70ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .graph-workspace,
+  .panel,
+  .math-section,
+  .explanation-section {
+    animation: none;
+  }
 }

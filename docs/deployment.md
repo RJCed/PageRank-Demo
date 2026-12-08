@@ -54,9 +54,9 @@ No branch, secret or `gh-pages` branch is required.
 
 1. Open the URL printed by the `deploy` job, normally
    `https://<user>.github.io/PageRank-Demo/`.
-2. The page should show the header and the four panels with no console errors.
-   Until the roadmap phases land, the panels contain "not implemented" notices —
-   that is the expected state, not a deployment failure.
+2. The page should show the header, the six-page graph and the ranking controls
+   with no console errors. Run PageRank once to confirm the deployed bundle
+   computes and renders scores.
 3. Confirm the asset URLs are relative (`./assets/...`) in the served HTML.
 
 Local equivalent before pushing:
@@ -76,7 +76,7 @@ npm run preview
 | Deploy job fails because Pages is not enabled | The repository setting was never switched on | Settings → Pages → Source: **GitHub Actions**, then re-run. The test/build job is independent and should still be green. |
 | `npm ci` fails | Lockfile out of sync with `package.json` | Run `npm install` locally, commit `package-lock.json`. |
 | Workflow warns an action is outdated | Action major version moved on | Bump the tag (`checkout`, `setup-node`, `upload-pages-artifact`, `deploy-pages`); the structure stays the same. For stricter supply-chain control, pin a commit SHA instead of a major tag and let Dependabot update it. |
-| Site loads but the graph/matrix panels are empty | Expected until phases 9-10 | Not a deployment issue. |
+| Site loads but the graph is empty | An experiment failed validation, or JavaScript is disabled | Check the browser console; the app shows a readable fatal error when startup fails. |
 
 ## Alternative: deploy from a branch
 
@@ -94,6 +94,6 @@ dependency.
 
 ## Related
 
-- [README](../README.md) — status and quick start.
-- [implementation-roadmap.md](implementation-roadmap.md) — what is left to build.
+- [README](../README.md) — features and quick start.
+- [implementation-roadmap.md](implementation-roadmap.md) — completed phases and evidence.
 - [AGENTS.md](../AGENTS.md) — documentation upkeep rules.

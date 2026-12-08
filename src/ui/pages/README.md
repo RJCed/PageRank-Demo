@@ -2,7 +2,7 @@
 
 The application is a single page. `index.html` supplies the mount element and
 `src/app/app-controller.js` builds the layout, so there is no router and no page
-module yet.
+module.
 
 Add a file here only when the project gains a second view that must keep its own
 URL, for example:

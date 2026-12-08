@@ -1,35 +1,141 @@
 /**
- * Graph interactions: selection, dragging and hyperlink editing gestures.
+ * Graph interactions: delegated pointer and keyboard gestures.
  *
- * Interactions produce intent (`onEdgeAdded`, `onNodeSelected`) and leave the
- * state change to the controller and services. This module must not import from
- * `src/math`.
+ * The renderer owns the SVG and the force simulation; this module turns DOM
+ * events into intents such as "this page was selected" or "this hyperlink was
+ * selected". It never changes application state and never computes a score.
  *
  * @module visualization/graph/graph-interactions
  */
 
-import { notImplemented } from '../../utils/not-implemented.js';
-
 /**
- * Callbacks the renderer exposes to the interaction layer.
+ * Handlers the renderer exposes to the interaction layer.
  *
  * @typedef {object} GraphInteractionHandlers
- * @property {(edge: import('../../domain/graph/graph-model.js').GraphEdge) => void} [onEdgeAdded]
- * @property {(edge: import('../../domain/graph/graph-model.js').GraphEdge) => void} [onEdgeRemoved]
- * @property {(nodeId: string) => void} [onNodeSelected]
+ * @property {(nodeId: string) => void} [onNodeSelected] - Pointer click on a page.
+ * @property {(edge: {source: string, target: string}) => void} [onEdgeSelected] - Pointer click on a link.
+ * @property {(nodeId: string) => void} [onNodeActivated] - Enter/Space on a focused page.
+ * @property {() => void} [onCanvasClick] - Click on empty canvas.
+ * @property {() => void} [onDelete] - Delete/Backspace on a focused page.
+ * @property {() => void} [onEscape] - Escape anywhere inside the SVG.
+ * @property {() => boolean} [isClickSuppressed] - True immediately after a drag.
  */
 
 /**
- * Attaches pointer and drag interactions to a rendered graph.
+ * Finds the closest ancestor matching a selector, stopping at the SVG root.
+ *
+ * @param {Element|null} target - Event target.
+ * @param {string} selector - CSS selector.
+ * @param {Element} root - Root element that must contain the match.
+ * @returns {Element|null} Matching element, or null.
+ */
+function closestWithin(target, selector, root) {
+  if (!(target instanceof Element)) {
+    return null;
+  }
+  const match = target.closest(selector);
+  return match && root.contains(match) ? match : null;
+}
+
+/**
+ * Reads a hyperlink from a data attribute pair.
+ *
+ * @param {Element} element - Edge element.
+ * @returns {{source: string, target: string}|null} Edge, or null when malformed.
+ */
+function readEdge(element) {
+  const source = element.getAttribute('data-source');
+  const target = element.getAttribute('data-target');
+  return source && target ? { source, target } : null;
+}
+
+/**
+ * Attaches delegated interactions to a rendered graph.
+ *
+ * D3 attaches dragging to each node; clicks and keyboard activation are handled
+ * here by delegation, so re-rendering a node never stacks listeners.
  *
  * @param {SVGElement} svgElement - Rendered SVG root.
  * @param {GraphInteractionHandlers} handlers - Intent callbacks.
  * @returns {{ destroy: () => void }} Detach handle.
  *
- * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
- *
- * TODO: Implement in roadmap phase 8.
+ * @throws {TypeError} If the SVG element is missing.
  */
-export function attachGraphInteractions(svgElement, handlers) {
-  throw notImplemented('attachGraphInteractions');
+export function attachGraphInteractions(svgElement, handlers = {}) {
+  if (!svgElement || typeof svgElement.addEventListener !== 'function') {
+    throw new TypeError('attachGraphInteractions expects an SVG element.');
+  }
+
+  function suppressClick() {
+    return typeof handlers.isClickSuppressed === 'function' && handlers.isClickSuppressed();
+  }
+
+  function handleClick(event) {
+    if (suppressClick()) {
+      return;
+    }
+    const node = closestWithin(event.target, '[data-node-id]', svgElement);
+    if (node) {
+      handlers.onNodeSelected?.(node.getAttribute('data-node-id'));
+      return;
+    }
+    const edgeElement = closestWithin(event.target, '[data-edge-key]', svgElement);
+    if (edgeElement) {
+      const edge = readEdge(edgeElement);
+      if (edge) {
+        handlers.onEdgeSelected?.(edge);
+      }
+      return;
+    }
+    handlers.onCanvasClick?.();
+  }
+
+  function handleKeyDown(event) {
+    if (event.key === 'Escape') {
+      handlers.onEscape?.();
+      return;
+    }
+
+    const node = closestWithin(event.target, '[data-node-id]', svgElement);
+    if (node) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        handlers.onNodeActivated?.(node.getAttribute('data-node-id'));
+        return;
+      }
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault();
+        handlers.onDelete?.();
+      }
+      return;
+    }
+
+    const edgeElement = closestWithin(event.target, '[data-edge-key]', svgElement);
+    if (!edgeElement) {
+      return;
+    }
+    const edge = readEdge(edgeElement);
+    if (!edge) {
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      handlers.onEdgeSelected?.(edge);
+      return;
+    }
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      handlers.onDelete?.();
+    }
+  }
+
+  svgElement.addEventListener('click', handleClick);
+  svgElement.addEventListener('keydown', handleKeyDown);
+
+  return {
+    destroy() {
+      svgElement.removeEventListener('click', handleClick);
+      svgElement.removeEventListener('keydown', handleKeyDown);
+    },
+  };
 }

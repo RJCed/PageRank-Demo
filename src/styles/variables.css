@@ -1,82 +1,172 @@
 /*
  * Design tokens.
  *
- * Every colour, spacing, typography and motion value used by the interface is
- * defined here once. Components read tokens; they never hard-code values.
+ * Light is the primary theme: a warm neutral page, white surfaces, one cobalt
+ * accent for actions and outgoing links, and a restrained amber secondary for
+ * incoming links and warnings. Dark mode is a token override, not a second
+ * design.
+ *
+ * Components read tokens; they never hard-code colour, spacing or motion.
  * Documented in docs/visualization-design.md.
  */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
   /* Surfaces */
-  --color-bg: #0a0e13;
-  --color-bg-gradient: radial-gradient(circle at 15% 0%, #12202b 0%, #0a0e13 55%);
-  --color-surface: #111a23;
-  --color-surface-raised: #16212c;
-  --color-surface-sunken: #0d151d;
-  --color-border: #22303d;
-  --color-border-strong: #31445494;
+  --color-bg: #f5f5f1;
+  --color-bg-soft: #efefea;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f8f8f5;
+  --color-surface-sunken: #f0f1ec;
+  --color-border: #e2e2da;
+  --color-border-strong: #cbcdc3;
 
   /* Text */
-  --color-text: #e7eef6;
-  --color-text-muted: #9fb0c0;
-  /* 4.83:1 on --color-surface-raised, 5.21:1 on --color-surface: passes WCAG AA
-     for normal text. The previous #6d8092 measured 4.00:1 and 4.31:1. */
-  --color-text-subtle: #7b8ea1;
+  --color-text: #191b20;
+  --color-text-muted: #575d6b;
+  --color-text-subtle: #737a87;
 
-  /* Accents: one primary, one secondary, used sparingly */
-  --color-accent: #4cc9b0;
-  --color-accent-strong: #74e6c8;
-  --color-accent-soft: rgba(76, 201, 176, 0.14);
-  --color-accent-secondary: #7c9cf5;
-  --color-accent-secondary-soft: rgba(124, 156, 245, 0.14);
-  --color-warning: #e8b44a;
-  --color-danger: #f2686b;
+  /* One primary, one secondary */
+  --color-primary: #2447d8;
+  --color-primary-strong: #1936ac;
+  --color-primary-soft: #edf0ff;
+  --color-primary-border: #c5cdf7;
+  --color-on-primary: #ffffff;
+  --color-secondary: #b26212;
+  --color-secondary-strong: #8d4a08;
+  --color-secondary-soft: #fff2e1;
+  --color-secondary-border: #edd3ae;
+
+  /* Semantic */
+  --color-success: #16704a;
+  --color-success-soft: #eaf7f0;
+  --color-warning: #8a5410;
+  --color-warning-soft: #fff6e6;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdf0ee;
+  --color-danger-border: #f0c7c2;
+
+  /* Graph */
+  --graph-bg: #fbfbf8;
+  --graph-grid: #dedfd7;
+  --graph-edge: #a9aeb9;
+  --graph-node-fill: #ffffff;
+  --graph-node-stroke: #c9cbd4;
+  --graph-node-text: #191b20;
+  --graph-node-muted: #6f7582;
+  --graph-node-out: #edf1ff;
+  --graph-node-in: #fff4e6;
+  --graph-node-selected: #2447d8;
+  --graph-node-selected-text: #ffffff;
+  --graph-node-selected-muted: #dbe2ff;
+  --graph-rank-fill: #191b20;
+  --graph-rank-text: #ffffff;
+  --graph-tooltip: #1c2029;
 
   /* Typography */
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
+  --font-size-sm: 0.8125rem;
+  --font-size-base: 0.9375rem;
+  --font-size-md: 1rem;
   --font-size-lg: 1.125rem;
   --font-size-xl: 1.375rem;
-  --font-size-2xl: 1.75rem;
-  --font-size-3xl: 2.25rem;
+  --font-size-2xl: 1.625rem;
+  --font-size-3xl: 2rem;
   --line-height-tight: 1.2;
   --line-height-base: 1.55;
-  --letter-spacing-wide: 0.04em;
+  --letter-spacing-wide: 0.06em;
 
-  /* Spacing scale */
+  /* Spacing */
   --space-3xs: 0.25rem;
   --space-2xs: 0.5rem;
   --space-xs: 0.75rem;
   --space-sm: 1rem;
   --space-md: 1.5rem;
   --space-lg: 2rem;
-  --space-xl: 3rem;
-  --space-2xl: 4rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 3.5rem;
 
   /* Shape */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 17px;
+  --radius-pill: 999px;
   --border-width: 1px;
 
-  /* Depth */
-  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -28px rgba(0, 0, 0, 0.9);
+  /* Depth: restrained, never glowing */
+  --shadow-xs: 0 1px 2px rgba(25, 27, 32, 0.05);
+  --shadow-sm: 0 1px 3px rgba(25, 27, 32, 0.07), 0 1px 2px rgba(25, 27, 32, 0.04);
+  --shadow-panel: 0 1px 2px rgba(25, 27, 32, 0.04), 0 14px 34px -30px rgba(25, 27, 32, 0.35);
+  --shadow-float: 0 12px 32px -14px rgba(25, 27, 32, 0.28), 0 2px 8px rgba(25, 27, 32, 0.06);
 
-  /* Motion: short by default; every animation communicates a state change */
+  /* Motion */
   --motion-fast: 120ms;
-  --motion-base: 220ms;
-  --motion-slow: 420ms;
+  --motion-base: 200ms;
+  --motion-slow: 380ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-emphasized: cubic-bezier(0.2, 0.9, 0.2, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0.9, 0.25, 1);
 
   /* Layout */
-  --layout-max-width: 1480px;
-  --layout-gutter: var(--space-md);
-  --panel-min-height: 260px;
-  --graph-panel-min-height: 420px;
+  --layout-max-width: 1360px;
+  --layout-gutter: 1.5rem;
+  --graph-stage-height: clamp(420px, 56vh, 650px);
+  --graph-inspector-width: 314px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #0e1014;
+  --color-bg-soft: #111419;
+  --color-surface: #171a20;
+  --color-surface-raised: #1d2129;
+  --color-surface-sunken: #12151a;
+  --color-border: #2a2f39;
+  --color-border-strong: #3b4250;
+
+  --color-text: #eceef4;
+  --color-text-muted: #a8afbc;
+  --color-text-subtle: #878f9d;
+
+  --color-primary: #8aa4ff;
+  --color-primary-strong: #b3c3ff;
+  --color-primary-soft: rgba(138, 164, 255, 0.14);
+  --color-primary-border: rgba(138, 164, 255, 0.3);
+  --color-on-primary: #0d1428;
+  --color-secondary: #f0a45d;
+  --color-secondary-strong: #ffc389;
+  --color-secondary-soft: rgba(240, 164, 93, 0.14);
+  --color-secondary-border: rgba(240, 164, 93, 0.32);
+
+  --color-success: #6fd6a4;
+  --color-success-soft: rgba(111, 214, 164, 0.12);
+  --color-warning: #f2bd70;
+  --color-warning-soft: rgba(242, 189, 112, 0.12);
+  --color-danger: #ff8f86;
+  --color-danger-soft: rgba(255, 143, 134, 0.12);
+  --color-danger-border: rgba(255, 143, 134, 0.3);
+
+  --graph-bg: #12151a;
+  --graph-grid: #272c35;
+  --graph-edge: #6f7787;
+  --graph-node-fill: #1c2028;
+  --graph-node-stroke: #424a59;
+  --graph-node-text: #f0f2f7;
+  --graph-node-muted: #aab2c1;
+  --graph-node-out: #1b2547;
+  --graph-node-in: #2c2115;
+  --graph-node-selected: #8aa4ff;
+  --graph-node-selected-text: #0d1428;
+  --graph-node-selected-muted: #33406a;
+  --graph-rank-fill: #eceef4;
+  --graph-rank-text: #171a20;
+  --graph-tooltip: #eceef4;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.02) inset, 0 18px 40px -30px rgba(0, 0, 0, 0.9);
+  --shadow-float: 0 16px 38px -16px rgba(0, 0, 0, 0.75), 0 2px 8px rgba(0, 0, 0, 0.35);
 }

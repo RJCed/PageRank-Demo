@@ -7,18 +7,18 @@
  * leaves such a column all zeros, and this module is the only place that repairs
  * it.
  *
- * DELIBERATE OPEN DECISION: the strategy is not chosen yet. The two candidate
- * strategies that actually differ are listed in `DANGLING_POLICY_OPTIONS` in
- * `src/config/pagerank-config.js`; the trade-offs are recorded in
- * `docs/decisions/0002-dangling-page-policy.md`. The engine guard
- * `assertDanglingPolicyDecided` throws `ERR_DANGLING_POLICY_UNDECIDED` while the
- * policy is `null`, so the decision cannot be skipped accidentally.
+ * Policy: **uniform redistribution**. A dangling page behaves as if it linked
+ * to every page with equal probability, so its column becomes `1/n`. The
+ * decision is recorded in `docs/decisions/0002-dangling-page-policy.md`.
+ * `applyDanglingPolicy` still reads the policy from its options instead of
+ * hard-coding it, and `assertDanglingPolicyDecided` refuses a missing policy.
  *
  * @module math/pagerank/dangling-pages
  */
 
 import { DANGLING_POLICY_OPTIONS } from '../../config/pagerank-config.js';
-import { notImplemented } from '../../utils/not-implemented.js';
+import { assertNodeOrder } from '../matrices/node-order.js';
+import { assertSquareMatrix } from '../matrices/matrix-shape.js';
 
 /**
  * Finds the dangling pages of a graph.
@@ -31,12 +31,20 @@ import { notImplemented } from '../../utils/not-implemented.js';
  * @returns {number[]} Indices (not ids) of dangling pages, ascending.
  *
  * @throws {TypeError} If `nodeIds` is not an array of unique strings.
- * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
- *
- * TODO: Implement in roadmap phase 4, after the policy decision.
+ * @throws {RangeError} If `nodeIds` does not describe exactly the graph's nodes.
  */
 export function findDanglingNodes(graph, nodeIds) {
-  throw notImplemented('findDanglingNodes');
+  assertNodeOrder(graph, nodeIds);
+  const hasOutgoing = new Set(graph.edges.map((edge) => edge.source));
+  const dangling = [];
+
+  for (const [index, id] of nodeIds.entries()) {
+    if (!hasOutgoing.has(id)) {
+      dangling.push(index);
+    }
+  }
+
+  return dangling;
 }
 
 /**
@@ -59,20 +67,62 @@ export function findDanglingNodes(graph, nodeIds) {
  *
  * @throws {Error} `ERR_DANGLING_POLICY_UNDECIDED` when
  *   `options.danglingPolicy` is missing or `null`.
- * @throws {RangeError} If an index is outside the matrix.
- * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
- *
- * TODO: Implement in roadmap phase 4, after the policy decision.
+ * @throws {TypeError} If the matrix is not numeric or an index is not an integer.
+ * @throws {RangeError} If an index is outside the matrix or points at a column
+ *   that is not dangling.
+ * @throws {Error} With `code === 'ERR_DIMENSION_MISMATCH'` if the matrix is not
+ *   square.
  */
 export function applyDanglingPolicy(transitionMatrix, danglingIndices, options) {
-  throw notImplemented('applyDanglingPolicy');
+  assertDanglingPolicyDecided(options);
+  const { rows, columns } = assertSquareMatrix(transitionMatrix);
+
+  if (!Array.isArray(danglingIndices)) {
+    throw new TypeError('danglingIndices must be an array of integers.');
+  }
+  if (danglingIndices.some((index) => !Number.isInteger(index))) {
+    throw new TypeError('Every dangling index must be an integer.');
+  }
+  if (new Set(danglingIndices).size !== danglingIndices.length) {
+    throw new RangeError('danglingIndices must not contain duplicates.');
+  }
+
+  const repaired = transitionMatrix.map((row) => [...row]);
+
+  for (const index of danglingIndices) {
+    if (index < 0 || index >= columns) {
+      throw new RangeError(`Dangling index ${index} is outside the matrix.`);
+    }
+    let columnSum = 0;
+    for (let row = 0; row < rows; row += 1) {
+      columnSum += transitionMatrix[row][index];
+    }
+    if (Math.abs(columnSum) > 1e-12) {
+      const error = new RangeError(
+        `Column ${index} is not dangling (sum ${columnSum}); the policy must only repair zero columns.`,
+      );
+      error.code = 'ERR_NOT_DANGLING_COLUMN';
+      throw error;
+    }
+
+    if (options.danglingPolicy === 'uniform') {
+      for (let row = 0; row < rows; row += 1) {
+        repaired[row][index] = 1 / rows;
+      }
+    } else if (options.danglingPolicy === 'self-link') {
+      repaired[index][index] = 1;
+    }
+  }
+
+  return repaired;
 }
 
 /**
- * Guard that fails fast while the dangling-page policy is still undecided.
+ * Guard that requires an explicit dangling-page policy.
  *
- * This guard is implemented (it contains no mathematics) so the decision cannot
- * be forgotten: any engine entry point calls it before doing work.
+ * The app sets `uniform` explicitly in its resolved options (ADR 0002). The
+ * guard remains so a caller cannot silently run the engine without a documented
+ * choice.
  *
  * @param {object} options - PageRank options.
  * @param {string|null|undefined} options.danglingPolicy - Selected strategy id.
@@ -81,8 +131,7 @@ export function applyDanglingPolicy(transitionMatrix, danglingIndices, options) 
  * @throws {Error} With `code === 'ERR_DANGLING_POLICY_UNDECIDED'` when no policy
  *   is selected, with a message pointing at the ADR.
  * @throws {TypeError} If `options` is not an object, or if the policy is a value
- *   that is not in `DANGLING_POLICY_OPTIONS` (for example the removed
- *   `"teleport"` option).
+ *   that is not in `DANGLING_POLICY_OPTIONS`.
  */
 export function assertDanglingPolicyDecided(options) {
   if (options === null || typeof options !== 'object' || Array.isArray(options)) {

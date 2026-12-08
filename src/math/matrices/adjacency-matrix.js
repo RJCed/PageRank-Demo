@@ -4,7 +4,7 @@
  * @module math/matrices/adjacency-matrix
  */
 
-import { notImplemented } from '../../utils/not-implemented.js';
+import { assertNodeOrder, createZeroMatrix } from './node-order.js';
 
 /**
  * Builds the adjacency matrix of a web graph.
@@ -19,19 +19,30 @@ import { notImplemented } from '../../utils/not-implemented.js';
  *     A = [[0, 0],   // row 0 (a): nobody links to a
  *          [1, 0]]   // row 1 (b): a links to b
  *
+ * The matrix is not normalised: entries are only 0 or 1. The input graph is
+ * not mutated.
+ *
  * @param {import('../../domain/graph/graph-model.js').WebGraph} graph - Graph to convert.
  * @param {string[]} nodeIds - Canonical node order. Its index positions define
- *   the matrix indices; every id must exist in `graph`.
+ *   the matrix indices and must match `graph.nodes` exactly.
  * @returns {number[][]} Square `n x n` matrix of `0` and `1`, where
  *   `n === nodeIds.length`.
  *
  * @throws {TypeError} If `nodeIds` is not an array of unique strings.
  * @throws {RangeError} If `nodeIds` does not describe exactly the graph's nodes.
- * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
- *
- * TODO: Implement in roadmap phase 2. Do not add normalisation here; that is
- * the transition-matrix module's job.
+ * @throws {Error} With `code === 'ERR_UNKNOWN_NODE'` if an edge references an
+ *   unknown page.
  */
 export function buildAdjacencyMatrix(graph, nodeIds) {
-  throw notImplemented('buildAdjacencyMatrix');
+  assertNodeOrder(graph, nodeIds);
+  const indexById = new Map(nodeIds.map((id, index) => [id, index]));
+  const matrix = createZeroMatrix(nodeIds.length);
+
+  for (const edge of graph.edges) {
+    const sourceIndex = indexById.get(edge.source);
+    const targetIndex = indexById.get(edge.target);
+    matrix[targetIndex][sourceIndex] = 1;
+  }
+
+  return matrix;
 }

@@ -1,0 +1,80 @@
+{
+  "id": "modification-2",
+  "name": "Remove Home \u2192 Docs",
+  "description": "Home stops linking to Docs. Docs loses one of its strongest inbound links and falls from third to fifth, while About and Support move up as probability is redistributed.",
+  "changes": {
+    "add": [],
+    "remove": [
+      {
+        "source": "home",
+        "target": "docs"
+      }
+    ]
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "home",
+        "label": "Home"
+      },
+      {
+        "id": "blog",
+        "label": "Blog"
+      },
+      {
+        "id": "docs",
+        "label": "Docs"
+      },
+      {
+        "id": "about",
+        "label": "About"
+      },
+      {
+        "id": "store",
+        "label": "Store"
+      },
+      {
+        "id": "support",
+        "label": "Support"
+      }
+    ],
+    "edges": [
+      {
+        "source": "home",
+        "target": "blog"
+      },
+      {
+        "source": "home",
+        "target": "about"
+      },
+      {
+        "source": "blog",
+        "target": "home"
+      },
+      {
+        "source": "blog",
+        "target": "support"
+      },
+      {
+        "source": "docs",
+        "target": "home"
+      },
+      {
+        "source": "docs",
+        "target": "blog"
+      },
+      {
+        "source": "about",
+        "target": "home"
+      },
+      {
+        "source": "store",
+        "target": "home"
+      },
+      {
+        "source": "store",
+        "target": "docs"
+      }
+    ]
+  }
+}

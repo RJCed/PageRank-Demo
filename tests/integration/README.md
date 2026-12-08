@@ -1,15 +1,16 @@
-# Planned integration tests
+# Integration tests
 
-Integration tests exercise the chain `service -> engine -> domain`, still in
-Node: no DOM, no D3, no browser.
+There is no separate integration directory with `.test.js` files. The chain
+`service → engine → domain` is short enough that it is covered directly in the
+unit files:
 
-| Scenario | Modules under test | Expected |
-| --- | --- | --- |
-| Graph spec to scores | `graph-service`, `pagerank-service`, engine | A valid 6-8 page graph produces a probability vector and a ranking. |
-| Three experiments end to end | `experiment-service`, engine, ranking | Baseline plus two modifications produce comparable results with identical options. |
-| Dangling page end to end | graph, transition matrix, dangling policy, engine | A graph containing a page without outgoing links still yields a column-stochastic run. |
-| Validation failure path | `graph-validation`, `graph-service` | An invalid spec surfaces `ERR_GRAPH_INVALID` with issue codes, not a stack trace. |
+- `tests/unit/experiments/experiment.test.js` creates the experiment set, runs all
+  three through `pagerank-service` and the engine, compares them, and exercises the
+  refusal paths.
+- `tests/unit/config-and-state.test.js` covers option resolution, the state store
+  and the eight-page configuration used by the controller.
 
-A DOM-level test (rendering a matrix, playing an animation) belongs here only
-after phases 9-10, and needs `jsdom` or the Chrome DevTools MCP browser checks.
-Do not add that dependency before there is something to render.
+A DOM-level test (drag a node, play an animation) is not automated. It needs jsdom
+or real-browser automation, and the interaction is currently verified with the
+Chrome checklist in [`docs/testing-strategy.md`](../../docs/testing-strategy.md).
+Add a browser harness when the UI grows enough to justify the dependency.

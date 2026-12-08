@@ -9,7 +9,7 @@
  */
 
 /**
- * Static application metadata and DOM mount points.
+ * Static application metadata and limits.
  *
  * @type {Readonly<{
  *   name: string,
@@ -18,17 +18,22 @@
  *   status: string,
  *   statusMessage: string,
  *   mountId: string,
+ *   maxPages: number,
+ *   minPages: number,
+ *   playbackFrameMs: number,
  *   documentation: Readonly<Record<string, string>>
  * }>}
  */
 export const APP_CONFIG = Object.freeze({
-  name: 'PageRank Explorer',
-  version: '0.1.0',
-  tagline: 'Interactive PageRank through linear algebra',
-  status: 'boilerplate',
-  statusMessage:
-    'Boilerplate only — the PageRank engine, graph editor and visualisations are not implemented yet.',
+  name: 'PageRank Studio',
+  version: '1.0.0',
+  tagline: 'Explore how links shape webpage importance.',
+  status: 'ready',
+  statusMessage: '',
   mountId: 'app',
+  maxPages: 8,
+  minPages: 1,
+  playbackFrameMs: 520,
   documentation: Object.freeze({
     architecture: 'docs/architecture.md',
     mathematicalConventions: 'docs/mathematical-conventions.md',

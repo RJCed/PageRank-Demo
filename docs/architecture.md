@@ -3,130 +3,70 @@
 ## 1. Shape of the application
 
 The application is a single static page. `index.html` provides one mount element;
-`src/app/main.js` creates the state store and the controller; the controller builds
-the panel grid and hands each panel the state it renders.
+`src/app/main.js` creates the state store and the controller; the controller
+builds the workspace and hands each panel the state it renders.
 
 The design goal is narrow: **the mathematics must be readable, testable and
 replaceable without touching presentation code**, and the interface must be able
-to run one iteration at a time instead of only a black-box result.
+to run one iteration at a time instead of only showing a black-box result.
 
 ## 2. Layers
 
-```mermaid
-flowchart TD
-    subgraph Presentation
-        UI["UI panels and components<br/>src/ui"]
-        VIS["Visualization (D3)<br/>src/visualization"]
-    end
-
-    subgraph Application
-        CTRL["Application controller<br/>src/app/app-controller.js"]
-        STATE["State store<br/>src/app/app-state.js"]
-    end
-
-    subgraph Services
-        GS["graph-service"]
-        ES["experiment-service"]
-        PS["pagerank-service"]
-    end
-
-    subgraph Domain
-        GM["graph-model<br/>graph-validation"]
-        EM["experiment-model<br/>experiment-validation"]
-    end
-
-    subgraph Engine["Mathematical engine"]
-        ENG["pagerank-engine"]
-        ADJ["adjacency-matrix"]
-        TM["transition-matrix"]
-        DANG["dangling-pages"]
-        PV["probability-vector"]
-        MV["matrix-vector-multiplication"]
-        IT["iteration"]
-        CV["convergence"]
-        RK["ranking"]
-    end
-
-    CFG["config<br/>app-config, pagerank-config"]
-    U["utils<br/>not-implemented"]
-
-    UI --> CTRL
-    CTRL --> STATE
-    CTRL --> GS
-    CTRL --> PS
-    CTRL --> ES
-    CTRL --> VIS
-    GS --> GM
-    ES --> EM
-    ES --> PS
-    PS --> ENG
-    ENG --> ADJ
-    ENG --> TM
-    ENG --> DANG
-    ENG --> PV
-    ENG --> MV
-    ENG --> IT
-    ENG --> CV
-    ENG --> RK
-    IT --> MV
-    CFG -.-> PS
-    U -.-> Engine
+```text
+index.html
+  └── src/app/main.js
+        └── src/app/app-controller.js
+              ├── src/ui/panels/*          DOM rendering, intents
+              ├── src/visualization/*      D3 graph, charts, playback
+              ├── src/services/*           use cases
+              ├── src/domain/*             graph and experiment models
+              └── src/math/*               matrices, vectors, engine
 ```
 
 Read the arrows as "imports". There are no arrows from the engine back to
 presentation, services or the controller.
 
-```mermaid
-flowchart LR
-    A["User interface"] --> B["Application controller"]
-    B --> C["Network management<br/>graph-service"]
-    B --> D["Experiment management<br/>experiment-service"]
-    C --> E["Mathematical engine"]
-    D --> E
-    E --> F["PageRank results"]
-    F --> G["Visualization and results UI"]
-
-    style E fill:#16303a,stroke:#4cc9b0,color:#e7eef6
-```
-
-This is the same structure as the project brief, with names attached: network
-management is `graph-service` + `domain/graph`, experiment management is
-`experiment-service` + `domain/experiments`, and results reach the screen through
-the controller into `visualization/**` and the panels.
+| Layer | Examples | Responsibility |
+| --- | --- | --- |
+| Application | `app/main.js`, `app/app-controller.js`, `app/app-state.js` | Compose the page, own mutable application state, translate intents into service calls. |
+| Presentation | `ui/panels/*`, `ui/components/*`, `visualization/**` | Render state and emit intents. No mathematics, no service calls. |
+| Services | `services/graph-service.js`, `services/pagerank-service.js`, `services/experiment-service.js` | Use cases: validate edits, prepare matrix views, run one or all experiments. |
+| Domain | `domain/graph/*`, `domain/experiments/*` | Structural models, validation and immutable result attachment. |
+| Engine | `math/matrices/*`, `math/vectors/*`, `math/operations/*`, `math/pagerank/*` | Pure matrix and vector operations, the damped iteration and ranking. |
+| Configuration | `src/config/*` | Constants only: limits, damping factor, convergence modes. |
+| Data | `src/data/experiments/*.json` | Shipped networks. No scores. |
 
 ## 3. Dependency rules
 
 | Layer | May import | Must not import |
 | --- | --- | --- |
-| `src/utils` | nothing | everything else |
-| `src/config` | nothing | everything else |
-| `src/domain` | `utils` | `math`, `services`, `ui`, `visualization`, `app` |
-| `src/math` | `utils`, `config` (constants only), `domain` (types and graph shape) | `ui`, `visualization`, `services`, `app` |
-| `src/services` | `domain`, `math`, `config`, `utils` | `ui`, `visualization`, `app` |
-| `src/visualization` | `domain` (read-only), `utils`, `d3` | `math`, `services`, `app` |
-| `src/ui` | `visualization`, `domain` (types), `app` (JSDoc types only), `config`, `utils` | `math`, `services` |
+| `src/config` | nothing | every other project layer |
+| `src/domain` | `config` | `math`, `services`, `ui`, `visualization`, `app` |
+| `src/math` | `config` (constants only), `domain` (graph shape) | `ui`, `visualization`, `services`, `app` |
+| `src/services` | `domain`, `math`, `config` | `ui`, `visualization`, `app` |
+| `src/visualization` | `domain` (read-only), `d3` | `math`, `services`, `app` |
+| `src/ui` | `visualization`, `domain` (types), `app` (JSDoc types only), `config` | `math`, `services` |
 | `src/app` | everything below | — |
 
 Why these particular rules:
 
-- **Math never imports the DOM.** The engine is testable in Node, works in a Web
-  Worker later, and cannot accidentally read UI state.
-- **Visualization never imports math.** A renderer that could call
-  `computePageRank` would become a second, invisible place where results are
-  computed. It receives arrays that were already computed.
+- **Math never imports the DOM.** The engine is testable in Node, could move to a
+  Web Worker, and cannot accidentally read UI state.
+- **Visualization never imports math.** A renderer that could call the engine
+  would become a second, invisible place where results are computed. It receives
+  arrays that were already computed.
 - **UI never imports math or services.** Panels receive state and emit intent; the
-  controller is the only place that calls a service.
+  controller is the only module that calls a service.
 - **Domain never imports math.** The experiment model describes data; it does not
   know how scores are produced.
 
 The rules are enforced by `tests/unit/architecture.test.js`, which scans static
-imports, re-exports and dynamic `import()` of every module after stripping comments,
-including the leaf rule that `src/utils` and `src/config` import no project layer. A
-violation fails `npm test`, not a code review.
+imports, re-exports and dynamic `import()` of every module after stripping
+comments. It also checks that `src/config` imports no project layer. A violation
+fails `npm test`, not a code review.
 
-JSDoc `import('...')` type references are not runtime dependencies and are not
-scanned. They are kept consistent by convention: the domain layer avoids them
-entirely, and the UI only references `AppState` this way.
+`src/utils` now contains documentation only; the boilerplate
+`not-implemented.js` helper was removed when the implementation landed.
 
 ## 4. Responsibilities
 
@@ -135,121 +75,132 @@ entirely, and the UI only references `AppState` this way.
 | Module | Responsibility |
 | --- | --- |
 | `app/main.js` | Composition: read the mount element, create state and controller, start. Renders a readable fatal error if startup fails. |
-| `app/app-controller.js` | Build the page frame and panels, subscribe to state, push state into panels, forward future user actions to services. The only module that knows which panels exist. |
+| `app/app-controller.js` | Build the page frame and panels, subscribe to state, push state into panels, forward user actions to services. The only module that knows which panels exist. |
 | `app/app-state.js` | One observable state object (graph, experiments, active experiment, iteration index, current vector, scores, matrix view, comparison, error). Deep-cloned, deeply frozen snapshots. No mathematics, no DOM. |
 
 ### Configuration
 
 | Module | Responsibility |
 | --- | --- |
-| `config/app-config.js` | Name, tagline, status text, mount element id, documentation paths. |
+| `config/app-config.js` | Name, tagline, status, mount id, eight-page limit, playback interval and documentation paths. |
 | `config/pagerank-config.js` | Damping factor, iteration cap, tolerance, convergence modes, dangling-policy options, option merging and validation. Single source of truth for mathematical constants. |
 
 ### Domain
 
 | Module | Responsibility |
 | --- | --- |
-| `domain/graph/graph-model.js` | Typedefs for node, edge and graph; canonical node order; outgoing-link accessor; graph copy. |
-| `domain/graph/graph-validation.js` | Collect every structural problem in a graph (unique ids, known edge endpoints, no duplicate edges). The 6-8 page rule is the separate `validateProjectScope`, so toy graphs stay valid. |
-| `domain/experiments/experiment-model.js` | Typedefs for an experiment and its result fields; creation with results unset; attaching results without mutation. |
+| `domain/graph/graph-model.js` | Typedefs for node, edge and graph; canonical node order; incoming/outgoing accessors; immutable graph copy. |
+| `domain/graph/graph-validation.js` | Collect every structural problem (unique ids, known endpoints, no duplicate edges) and validate the 6–8 page project scope on creation. Live editing may go down to one page. |
+| `domain/experiments/experiment-model.js` | Typedefs for an experiment and its result fields; creation with results unset; attaching results without mutation; stale detection. |
 | `domain/experiments/experiment-validation.js` | Validate one experiment and the required three-experiment set (one baseline, two modifications, identical node order, identical recorded options). |
 
 ### Mathematical engine
 
 | Module | Responsibility | Depends on |
 | --- | --- | --- |
-| `math/matrices/adjacency-matrix.js` | 0/1 matrix in the documented orientation. | graph model |
-| `math/matrices/transition-matrix.js` | Raw matrix (`1/outdegree`, zero dangling columns); column-sum invariant check. It does not read the policy. | adjacency matrix |
+| `math/matrices/node-order.js` | Canonical page order and zero-matrix helper. | graph model |
+| `math/matrices/matrix-shape.js` | Numeric matrix/vector shape assertions. | — |
+| `math/matrices/adjacency-matrix.js` | 0/1 matrix in the documented target-row/source-column orientation. | graph model |
+| `math/matrices/transition-matrix.js` | Raw matrix (`1/outdegree`, zero dangling columns) and the column-sum invariant. It does not read the policy. | adjacency, node order |
 | `math/vectors/probability-vector.js` | Uniform and teleportation vectors, normalisation, probability invariant. | — |
-| `math/operations/matrix-vector-multiplication.js` | The only matrix-vector multiplication in the project. | — |
-| `math/pagerank/dangling-pages.js` | Find pages without outgoing links; apply the chosen policy to the raw matrix; guard the open decision. | graph model |
+| `math/operations/matrix-vector-multiplication.js` | The only matrix-vector multiplication in the project. | shape checks |
+| `math/pagerank/dangling-pages.js` | Find pages without outgoing links and repair raw columns with the accepted uniform policy (self-link is also supported for tests). | graph model |
 | `math/pagerank/iteration.js` | One damped step `r = d·M·r + (1−d)·v`. | multiplication |
 | `math/pagerank/convergence.js` | L1 distance, tolerance test, iteration-limit test. | — |
-| `math/pagerank/ranking.js` | Order pages by score; compare two rankings. | — |
-| `math/pagerank/pagerank-engine.js` | Compose the modules above into `PageRankResult`; no formula of its own. | all of the above |
+| `math/pagerank/ranking.js` | Order pages by score; deterministic tie-breaking. | — |
+| `math/pagerank/run-context.js` | Shared preparation: node order, adjacency, raw and resolved matrices, teleportation vector. | the above |
+| `math/pagerank/pagerank-engine.js` | Compose the modules into `PageRankResult` with history and distances; no formula of its own. | all of the above |
 
 ### Services
 
 | Module | Responsibility |
 | --- | --- |
-| `services/graph-service.js` | Build a validated graph from plain data; add/remove hyperlinks immutably; apply a modification set. |
-| `services/pagerank-service.js` | Compute scores for a graph; expose a one-iteration-at-a-time driver and the `MatrixView` (adjacency, raw transition, resolved transition) the matrix panel needs. |
+| `services/graph-service.js` | Build a validated graph from plain data; add/remove/rename pages and edges immutably; enforce the eight-page limit; apply a modification set. |
+| `services/pagerank-service.js` | `computeScores`, `createIterationRun`, `buildMatrixView` and `rankScores`. The iteration driver exposes real vectors one step at a time. |
 | `services/experiment-service.js` | Create the three-experiment set, run all experiments with identical options, compare each against the baseline. |
 
 ### Presentation
 
 | Module | Responsibility |
 | --- | --- |
-| `ui/components/panel-shell.js` | Labelled panel frame shared by all panels. |
-| `ui/panels/*.js` | One panel each: network, matrices, simulation, results. Receive state, render, never compute. The matrix panel receives `MatrixView` through the controller; it never imports the service. |
-| `visualization/graph/graph-renderer.js` | D3 force-directed drawing of a graph. |
-| `visualization/graph/graph-interactions.js` | Pointer and drag gestures that emit intent callbacks. |
+| `ui/components/icons.js` | Inline SVG icon factory. |
+| `ui/components/controls.js` | Button, icon-button and select helpers with accessible labels. |
+| `ui/components/panel-shell.js` | Labelled panel frame with a status live region and optional disclosure. |
+| `ui/components/disclosure.js` | Accessible expand/collapse section used by the technical details. |
+| `ui/components/help-dialog.js` | Native dialog explaining the interface and the math. |
+| `ui/components/toast.js` | Short, polite status messages for rejected edits and completed runs. |
+| `ui/panels/graph-panel.js` | Graph workspace: toolbar, experiment switcher, renderer host, legend, status and node inspector. |
+| `ui/panels/simulation-panel.js` | Run/Step/Play/Pause/Replay/Reset, stopping rule, iteration count and L1 status. |
+| `ui/panels/results-panel.js` | Ranked rows and score bars, synchronised with graph selection. |
+| `ui/panels/comparison-panel.js` | Baseline versus the two modifications, score/rank deltas and iteration counts. |
+| `ui/panels/matrix-panel.js` | Adjacency, raw/resolved transition matrices, probability vector, formula, history and convergence. |
+| `ui/panels/explanation-panel.js` | Beginner explanation and worked arithmetic. |
+| `visualization/graph/graph-renderer.js` | D3 force-directed drawing, score-scaled nodes, arrow markers, selection and stale states. |
+| `visualization/graph/graph-interactions.js` | Pointer, drag, keyboard and link-mode gestures that emit intent callbacks. |
 | `visualization/matrices/matrix-renderer.js` | Accessible matrix table. |
-| `visualization/charts/convergence-chart.js` | Plot of the iteration history. |
-| `visualization/charts/ranking-chart.js` | Ordered score bars. |
-| `visualization/animation/animation-controller.js` | Playback of already-computed frames. |
+| `visualization/charts/ranking-chart.js` | Ordered score bars with selected-row support. |
+| `visualization/charts/convergence-chart.js` | Plot of the real iteration history. |
+| `visualization/animation/animation-controller.js` | Playback of already-computed frames; pause keeps the index. |
 
 ### Styles
 
-`styles/variables.css` (tokens) → `styles/layout.css` (shell and grid) →
-`styles/components.css` (panel and header) → `styles/animations.css` (motion) →
-`styles/main.css` (imports in that order).
+`styles/variables.css` (tokens, light and dark) → `styles/layout.css` (shell and
+workspace) → `styles/components.css` (panels, toolbar, inspector) →
+`styles/animations.css` (motion and reduced-motion) → `styles/main.css` (imports
+in that order).
 
-## 5. End-to-end flow (target design)
+## 5. End-to-end flow
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant UI as Panel
-    participant Ctrl as Controller
-    participant Svc as pagerank-service
-    participant Eng as pagerank-engine
-    participant State as State store
+### A full run
 
-    User->>UI: click "next iteration"
-    UI->>Ctrl: intent (step)
-    Ctrl->>Svc: createIterationRun(graph, options)  (once, at run start)
-    Svc->>Eng: compose matrices and iteration modules
-    Eng-->>Svc: initial run state
-    Svc-->>Ctrl: IterationRun driver
-    Ctrl->>Ctrl: run.next()  (one iteration)
-    Ctrl->>State: update({iterationIndex, currentVector, ...})
-    State-->>UI: new state
-    UI->>UI: render vector and animate change
+```text
+User clicks Run PageRank
+  → graph-panel emits run intent
+  → controller calls experiment-service.runExperimentSet(experiments, options)
+      → pagerank-service.computeScores(graph, options) for each experiment
+          → run-context builds adjacency + raw/resolved transition matrix
+          → engine iterates d·M·r + (1−d)·v until tolerance or cap
+      → ranking built from each final vector
+  → controller calls compareExperiments(runs)
+  → state updated with active results, all experiment results and comparison
+  → simulation, results, comparison and matrix panels re-render
+  → graph node sizes update from the active final vector
 ```
 
+### One step
+
+```text
+User clicks Step
+  → controller creates an IterationRun once (current vector = uniform)
+  → each Step calls run.next(), which performs exactly one engine iteration
+  → the returned vector and L1 distance are stored in real history
+  → reaching the stopping rule marks the run converged or at its limit
+```
+
+Playback replays the **recorded** vectors from the last computed history. It does
+not invent intermediate scores. Pause stops at the current index; Replay starts
+again at iteration 0.
+
+### State channel
+
 No panel calls the engine; no engine module calls the controller. State is the
-only channel back to the interface.
+only channel back to the interface. A graph edit replaces the graph immutably,
+sets `resultsStale`, and keeps the previous scores visible with a stale marker
+until the user runs again.
 
 ## 6. Why this structure and not something else
 
-- **No framework.** The page has four panels and one graph. A framework would add
+- **No framework.** The page has six panels and one graph. A framework would add
   a build-time dependency and hide the DOM the student is inspecting. See
   `decisions/0001-technology-stack.md`.
 - **Services exist even though they are thin.** They give the controller one place
   to call and give the engine a stable boundary. Removing them would let UI code
   import math directly, which the architecture test forbids for good reason.
-- **The engine is split into nine modules.** A single `pagerank()` function would
-  be shorter, but the assignment requires each concern (matrix construction,
-  dangling handling, multiplication, damping, convergence) to be replaceable and
-  explainable on its own.
+- **The engine is split into twelve modules.** A single `pagerank()` function
+  would be shorter, but each concern (matrix construction, dangling handling,
+  multiplication, damping, convergence) stays replaceable and explainable.
 - **Experiment data lives in `src/data/`.** Keeping networks as data, not code,
   means a modification is a diff a human can read.
-
-## 7. Where each future feature belongs
-
-| Future feature | File(s) to touch |
-| --- | --- |
-| Validate a graph | `domain/graph/graph-validation.js` |
-| Build matrices | `math/matrices/*.js` |
-| Normalise vectors | `math/vectors/probability-vector.js` |
-| Handle dangling pages | `math/pagerank/dangling-pages.js` + the ADR |
-| Damped step | `math/pagerank/iteration.js` |
-| Convergence | `math/pagerank/convergence.js` |
-| Ranking | `math/pagerank/ranking.js` |
-| Baseline and modified networks | `src/data/experiments/*.json` |
-| Comparison logic | `services/experiment-service.js` + `math/pagerank/ranking.js` |
-| Graph editor | `visualization/graph/graph-interactions.js`, `ui/panels/graph-panel.js` |
-| Matrix view | `visualization/matrices/matrix-renderer.js`, `ui/panels/matrix-panel.js`, `services/pagerank-service.js` (`buildMatrixView`) |
-| Simulation controls | `ui/panels/simulation-panel.js`, `services/pagerank-service.js` |
-| Charts and animation | `visualization/charts/*.js`, `visualization/animation/*.js` |
+- **Pages are shared; edges are per experiment.** Adding a page must not silently
+  desynchronise the three experiments, so page add/delete/rename applies to all
+  three. Edge edits apply only to the active experiment.

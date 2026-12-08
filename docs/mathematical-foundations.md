@@ -195,9 +195,11 @@ A third textbook repair -- replacing the column with the teleportation vector `v
 -- would be identical to uniform redistribution here, because `v` is `[1/3, 1/3,
 1/3]`. It is only a separate strategy when `v` is non-uniform.
 
-**This project has not chosen yet.** The choice changes published rankings, so it
-is treated as a documented decision (`docs/decisions/0002-dangling-page-policy.md`)
-rather than an implementation detail. The code refuses to run until it is made.
+**This project uses uniform redistribution.** The choice changes published
+rankings, so it is recorded as
+[ADR 0002](decisions/0002-dangling-page-policy.md). The engine also supports the
+self-link repair for tests, but the application always passes `uniform`
+explicitly, and the interface shows the raw column next to the repaired one.
 
 ## 8. Iteration and convergence
 
@@ -228,18 +230,36 @@ id so the result is reproducible. The interesting part for the assignment is not
 the number itself but the *movement*: add one link, run again, and see which pages
 swap places, and after how many iterations the new order appears.
 
-## 10. What the application will visualise
+For the shipped six-page baseline, the engine converges after 47 iterations at
+`d = 0.85`, tolerance `1e-9`:
 
-| Idea | Planned view |
+| Page | Score |
 | --- | --- |
-| Pages and links | Interactive directed graph (D3) |
-| Adjacency and transition matrices | Read-only tables with page indices, matching the column convention |
-| Probability vector | Score per node, updated on every iteration |
-| One iteration | "Next iteration" control with the arithmetic visible |
-| Convergence | Line chart of scores and L1 distance per iteration |
-| Experiments | Baseline vs two modifications, with rank and score deltas |
-| Dangling pages | The affected column highlighted, with the chosen policy named |
+| Home | 0.330888 |
+| Blog | 0.203254 |
+| Docs | 0.155573 |
+| About | 0.137135 |
+| Support | 0.129766 |
+| Store | 0.043384 |
 
-None of these views exist yet; this document describes the target, and
-[implementation-roadmap.md](implementation-roadmap.md) says in which phase each one
-arrives.
+Support is dangling, yet it ranks fifth because every page redistributes some
+probability to it. After adding `Home → Support`, Support moves to second place
+and the run converges in 28 iterations. Removing `Home → Docs` moves Docs from
+third to fifth and takes 75 iterations. The full comparison is in
+[experiment-specification.md](experiment-specification.md).
+
+## 10. What the application visualises
+
+| Idea | View in the app |
+| --- | --- |
+| Pages and links | Interactive directed graph, with score-scaled circles and arrowheads |
+| Adjacency and transition matrices | Read-only tables with page indices matching the column convention |
+| Probability vector | Score per node and a ranked list, updated after every run or step |
+| One iteration | Step control showing the new vector, the L1 change and the iteration number |
+| Convergence | Line chart of the recorded L1 distances |
+| Experiments | Baseline versus two modifications, with score and rank deltas |
+| Dangling pages | The raw and resolved columns, with the uniform policy named |
+
+All of these views are implemented. The three shipped networks are described in
+[experiment-specification.md](experiment-specification.md), including the measured
+iteration counts and final rankings.

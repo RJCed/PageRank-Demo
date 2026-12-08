@@ -59,9 +59,10 @@ export const CONVERGENCE_MODE = Object.freeze({
 /**
  * Candidate strategies for dangling pages (pages without outgoing links).
  *
- * The strategy is NOT chosen yet. Choosing one changes the transition matrix
- * and therefore every published score, so it is recorded as a decision to make
- * before phase 4 of the roadmap. See `docs/decisions/0002-dangling-page-policy.md`.
+ * The strategy is chosen in
+ * `docs/decisions/0002-dangling-page-policy.md`: `uniform` redistribution. It
+ * changes the transition matrix and therefore every published score, so it is
+ * recorded as an accepted decision instead of an implementation detail.
  *
  * Only genuinely different strategies are listed. A "teleport" column filled
  * with the project's teleportation vector would be identical to `uniform`,
@@ -98,11 +99,21 @@ const OPTION_KEYS = Object.freeze([
 ]);
 
 /**
+ * The dangling-page strategy accepted in ADR 0002.
+ *
+ * Kept as a named constant so the app, the experiment service and the tests
+ * cannot drift apart.
+ *
+ * @type {string}
+ */
+export const DEFAULT_DANGLING_POLICY = 'uniform';
+
+/**
  * Default options passed to the PageRank engine.
  *
- * `danglingPolicy` is intentionally `null`: the engine refuses to run until the
- * strategy is decided, which keeps an undocumented mathematical choice out of
- * the codebase.
+ * `danglingPolicy` is `uniform`, the strategy accepted in ADR 0002. Callers may
+ * still pass `null` explicitly, in which case `assertDanglingPolicyDecided`
+ * refuses to run rather than guessing a policy.
  *
  * @type {Readonly<{
  *   dampingFactor: number,
@@ -117,7 +128,7 @@ export const PAGERANK_DEFAULTS = Object.freeze({
   maxIterations: DEFAULT_MAX_ITERATIONS,
   tolerance: DEFAULT_TOLERANCE,
   convergenceMode: CONVERGENCE_MODE.TOLERANCE,
-  danglingPolicy: null,
+  danglingPolicy: DEFAULT_DANGLING_POLICY,
 });
 
 /**

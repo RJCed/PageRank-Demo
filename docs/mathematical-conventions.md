@@ -142,27 +142,26 @@ The iteration is a plain matrix-vector multiplication followed by a weighted
 addition. That is the whole algorithm for this project; no eigenvalue analysis and
 no convergence proof are required.
 
-## 9. Dangling pages — open decision
+## 9. Dangling pages — uniform redistribution
 
 A **dangling page** has no outgoing hyperlinks. Its column has no defined
 distribution: every entry would be `0`, so the column sums to `0`, `M` stops being
 column-stochastic, and probability leaks out of the system on every iteration.
 
-This is an **undecided design decision**, recorded in
-`docs/decisions/0002-dangling-page-policy.md`. The candidates, defined in
-`DANGLING_POLICY_OPTIONS`:
+The accepted policy is recorded in
+`docs/decisions/0002-dangling-page-policy.md`:
 
-| Id | Column for a dangling page `j` | Effect |
-| --- | --- | --- |
-| `uniform` | `M[i][j] = 1/n` for all `i` | Surfer jumps to a uniformly random page. Keeps `M` stochastic; slightly flattens scores. |
-| `self-link` | `M[j][j] = 1`, all other entries `0` | Surfer stays on the page. Keeps `M` stochastic; entrenches dangling pages. |
+| Id | Column for a dangling page `j` | Effect | Status |
+| --- | --- | --- | --- |
+| `uniform` | `M[i][j] = 1/n` for all `i` | Surfer jumps to a uniformly random page. Keeps `M` stochastic; slightly flattens scores. | **Accepted and used by the app** |
+| `self-link` | `M[j][j] = 1`, all other entries `0` | Surfer stays on the page. Keeps `M` stochastic; entrenches dangling pages. | Supported by the engine for tests and future work |
 
 `teleport` is not a third option here. It would replace the column with the
 teleportation vector `v`, and this project's `v` is uniform (`1/n`), so the result
 would be numerically identical to `uniform`. A distinct teleport policy would
 require a non-uniform `v`, which is out of scope.
 
-Rules that hold whichever option is chosen:
+Rules that hold for the accepted policy:
 
 - `buildTransitionMatrix` leaves a dangling column all zeros; it does not read the
   policy.
@@ -170,10 +169,10 @@ Rules that hold whichever option is chosen:
   distribution; it never mutates its input.
 - The raw matrix is kept for display, so the student can see the problem being
   solved next to the repaired one.
-- The chosen policy is named in the interface and in the experiment metadata.
-- `PAGERANK_DEFAULTS.danglingPolicy` stays `null` until the decision is accepted;
-  the engine guard `assertDanglingPolicyDecided` throws
-  `ERR_DANGLING_POLICY_UNDECIDED` rather than picking one silently.
+- Every run records `danglingPolicy` in its resolved options; the interface names
+  the policy in the mathematical details and the footer.
+- `DEFAULT_DANGLING_POLICY` is `'uniform'`, and `assertDanglingPolicyDecided` still
+  throws `ERR_DANGLING_POLICY_UNDECIDED` if a caller explicitly passes `null`.
 
 ## 10. Normalisation and precision
 
@@ -232,7 +231,7 @@ Rules:
 - `rankDelta = previousRank − currentRank` (positive = moved up);
 - `scoreDelta = currentScore − previousScore`.
 
-## 13. Invariants future code must satisfy
+## 13. Invariants the code must satisfy
 
 | Id | Invariant | Enforced by |
 | --- | --- | --- |

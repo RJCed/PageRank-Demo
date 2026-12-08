@@ -1,19 +1,19 @@
 # Experiment data
 
-Reserved for the JSON representations of the three experiments the project must
-eventually compare: one baseline network and two hyperlink modifications.
+The three shipped networks compared by the application:
 
-**Nothing is stored here yet.** Creating the baseline and the two modified
-networks is roadmap phase 7, and each network must be run through the engine
-before its results can be published. No placeholder scores exist anywhere in
-this repository.
+| File | Experiment |
+| --- | --- |
+| `baseline.json` | Six pages, ten links; Support is dangling, Store has no inbound links. |
+| `modification-1.json` | Baseline plus `home → support`. |
+| `modification-2.json` | Baseline minus `home → docs`. |
 
-Planned files (names are a plan, not a decision):
+Each file follows the `Experiment` shape in `docs/data-models.md` with the result
+fields omitted, because scores are computed at runtime and must never be
+committed. The `graph` block is complete, not a diff; `changes` records the
+machine-readable difference from the baseline so the interface can highlight it.
 
-- `baseline.json`
-- `modification-1.json`
-- `modification-2.json`
-
-Each file follows the `Experiment` shape in `docs/data-models.md` with the
-result fields omitted, because results are computed at runtime and must never be
-committed as if they were measured.
+`index.js` imports the JSON modules and freezes them. `experiment-service`
+validates the set on startup: one baseline, two modifications, identical page
+order and options. The educational rationale and measured results are in
+[`docs/experiment-specification.md`](../../../docs/experiment-specification.md).

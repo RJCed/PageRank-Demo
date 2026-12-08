@@ -1,118 +1,197 @@
-# PageRank Explorer
+# PageRank Studio
 
-An interactive educational web application that explains PageRank through linear
-algebra: directed graphs, a column-stochastic transition matrix, probability
-vectors, repeated matrix-vector multiplication and a damping factor.
+An interactive, browser-only PageRank laboratory. Draw a small web of pages,
+add directed hyperlinks, and watch the real PageRank iteration reshape the
+ranking. The graph editor is the main surface; the matrices, vectors and
+iteration history sit below it in collapsed sections for readers who want the
+linear algebra.
 
-> **Status: boilerplate, deployment ready.** The architecture, module interfaces,
-> documentation, structural tests and the GitHub Pages workflow exist. The PageRank
-> engine does not: every calculation still throws `ERR_NOT_IMPLEMENTED`, and the
-> page shows four placeholder panels. Nothing here computes a score yet.
+The application is built with vanilla ES modules, Vite, D3 and Vitest. There is
+no backend, database or frontend framework.
 
 ## Quick start
 
-Node 22.12.x, 24.x, or 26+ (declared in `engines`); npm.
+Node 22.12.x, 24.x or 26+ (declared in `engines`); npm.
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # structural tests
+npm test           # 111 unit tests
 npm run build      # static output in dist/
 npm run preview    # serve the built output locally
 npm run test:watch # tests in watch mode
 ```
 
-If the checkout lives on a filesystem without symlink support (for example exFAT),
-`npm install` fails while creating `node_modules/.bin`; install from a copy on a
-symlink-capable filesystem. The application itself has no such requirement.
+Open `http://localhost:5173`, not the source `index.html` through a generic
+static server. The source imports CSS and the bare `d3` package, which only Vite
+resolves; a static server such as Live Server returns the CSS as a module and the
+page stays blank. To serve a static build instead, run `npm run build` and serve
+`dist/` (or `npm run preview`).
 
-## Status
+If the checkout lives on a filesystem without symlink support (for example
+exFAT), `npm install` fails while creating `node_modules/.bin`; install from a
+copy on a symlink-capable filesystem. The application itself has no such
+requirement.
 
-| Area | State |
+## What you can do
+
+- Start from a six-page example network with ten directed links, then add up to
+  eight pages, rename them, drag them, and delete them.
+- Create links with the toolbar (`Create link`, then pick source and target) or
+  with the keyboard (`Enter` on a focused page). Duplicate and self-links are
+  rejected with a message instead of silently ignored.
+- Select a page to highlight its incoming and outgoing links and open a compact
+  inspector with incoming/outgoing counts and rename/delete actions.
+- Run the whole algorithm, step exactly one matrix-vector multiplication, or
+  play the recorded iterations back. Pause keeps the current iteration.
+- Compare the baseline with two link modifications. All three use the same page
+  set and the same mathematical settings, and only the highlighted link differs.
+- Inspect the adjacency matrix, raw and resolved transition matrices, the
+  probability vector, the damped formula, every recorded iteration and the
+  convergence report.
+- Switch between the light theme (default) and dark theme, and use the
+  application with a keyboard or a reduced-motion preference.
+
+A graph edit after a run marks earlier scores as stale and requires a fresh run.
+The simulation never displays invented scores.
+
+## The example network
+
+The baseline is a small site:
+
+| Page | Role |
 | --- | --- |
-| Architecture, module interfaces, documentation | Done |
-| CSS tokens, layout, panel shell, state store | Done |
-| Structural tests and layer enforcement | Done |
-| GitHub Pages workflow | Done — enable Pages to publish |
-| Graph model and validation (phase 1) | Not started |
-| Matrices and vectors (phases 2-3) | Not started |
-| Dangling-page handling (phase 4) | Blocked by decision D1 |
-| Iteration, convergence, ranking (phases 5-6) | Not started |
-| Experiments and comparison (phase 7) | Not started |
-| Graph editor, matrix view, charts, animation (phases 8-10) | Not started |
+| Home | Hub that collects links from four pages |
+| Blog | Receives links from Home and Docs |
+| Docs | Receives links from Home and Store |
+| About | Receives a link from Home only |
+| Store | Has no incoming links |
+| Support | Dangling: it has no outgoing links |
 
-Progress is tracked per phase, with acceptance criteria and open decisions, in
-[`docs/implementation-roadmap.md`](docs/implementation-roadmap.md). This table is
-the summary and is updated at the end of every phase.
+Baseline links: `home→blog`, `home→docs`, `home→about`, `blog→home`,
+`blog→support`, `docs→home`, `docs→blog`, `about→home`, `store→home`,
+`store→docs`.
 
-## Next steps
+The two modifications reuse the same pages, order and options:
 
-1. Phase 1: graph model and validation, tests first. Nothing blocks it.
-2. Phases 2-3: matrices, multiplication and probability vectors.
-3. Decide the dangling-page policy before phase 4 —
-   [ADR 0002](docs/decisions/0002-dangling-page-policy.md).
-4. Phases 5-7: iteration, convergence, ranking and the three experiments.
-5. Phases 8-10: graph editor, matrix view, charts and animation.
+1. **Mod 1 — add Home → Support.** Support stops being a dangling page, and the
+   teleportation mass it previously received indirectly is partly replaced by
+   real link equity.
+2. **Mod 2 — remove Home → Docs.** Docs loses its strongest incoming link, so
+   its score and rank fall while Blog and About gain.
+
+With the default damping factor `d = 0.85` and tolerance `1e-9`, the verified
+runs are:
+
+| Experiment | Iterations | Top three |
+| --- | --- | --- |
+| Baseline | 47 | Home 0.3309, Blog 0.2033, Docs 0.1556 |
+| Mod 1 | 28 | Home 0.3125, Support 0.1952, Blog 0.1792 |
+| Mod 2 | 75 | Home 0.3456, Blog 0.2182, About 0.1913 |
+
+The comparison panel computes these numbers at run time; nothing is hardcoded.
+Exact values and the educational rationale are in
+[`docs/experiment-specification.md`](docs/experiment-specification.md).
+
+## The mathematics
+
+Pages are columns and rows of a column-stochastic matrix. `M[i][j]` is the
+probability of moving from page `j` to page `i`; every column sums to 1. A page
+with no outgoing links would leave its column empty, so the accepted policy
+(ADR 0002) replaces that column with a uniform distribution over all pages.
+
+The damped iteration is:
+
+```
+r(k+1) = d · M · r(k) + (1 − d) · v
+```
+
+- `r(0)` is the uniform probability vector.
+- `d = 0.85` by default.
+- `v` is the uniform teleportation vector.
+- Convergence is measured with the L1 distance between successive vectors,
+  against a tolerance of `1e-9`; a 100-iteration cap is also available.
+
+All operations use native JavaScript arrays. The engine is independent of the
+DOM, D3 and the UI. See
+[`docs/mathematical-conventions.md`](docs/mathematical-conventions.md) for the
+normative rules and
+[`docs/mathematical-foundations.md`](docs/mathematical-foundations.md) for the
+beginner explanation.
+
+## Architecture
+
+```text
+index.html
+  └── src/app/main.js
+        └── src/app/app-controller.js
+              ├── src/ui/panels/*            DOM rendering, intents
+              ├── src/visualization/*        D3 graph, charts, animation
+              ├── src/services/*             graph, experiment, PageRank use cases
+              ├── src/domain/*               graph and experiment models
+              └── src/math/*                 matrices, vectors, engine
+```
+
+Dependency rules, enforced by `tests/unit/architecture.test.js`:
+
+- `src/math` imports no UI, visualization, service or app module.
+- `src/domain` imports no math, service, UI, visualization or app module.
+- `src/visualization` imports no math or service module.
+- `src/ui` imports no math or service module.
+- `src/config` is a leaf of constants that any layer may import.
+
+The graph data is the single source of truth. The renderer derives nodes and
+links from it, and every edit replaces the graph immutably. The simulation
+stores only real vectors returned by the engine.
 
 ## Documentation
 
 | Document | Purpose |
 | --- | --- |
-| [`docs/README.md`](docs/README.md) | Project goals, reading order, Graphify usage. |
-| [`docs/architecture.md`](docs/architecture.md) | Layers, module responsibilities, dependency rules. |
-| [`docs/mathematical-conventions.md`](docs/mathematical-conventions.md) | Normative conventions: indexing, orientation, invariants. |
+| [`docs/README.md`](docs/README.md) | Index, goals, reading order, Graphify notes. |
+| [`docs/architecture.md`](docs/architecture.md) | Layers, modules, data flow and dependency rules. |
+| [`docs/mathematical-conventions.md`](docs/mathematical-conventions.md) | Normative indexing, orientation, invariants and stopping rules. |
 | [`docs/mathematical-foundations.md`](docs/mathematical-foundations.md) | Beginner explanation with worked numbers. |
 | [`docs/data-models.md`](docs/data-models.md) | Data shapes crossing module boundaries. |
-| [`docs/module-interfaces.md`](docs/module-interfaces.md) | Public API and how to replace one module. |
-| [`docs/implementation-roadmap.md`](docs/implementation-roadmap.md) | Phases, progress, acceptance criteria, open decisions. |
-| [`docs/testing-strategy.md`](docs/testing-strategy.md) | Planned tests, invariants, tolerances. |
-| [`docs/visualization-design.md`](docs/visualization-design.md) | Layout, design tokens, motion, accessibility. |
-| [`docs/experiment-specification.md`](docs/experiment-specification.md) | Baseline and the two hyperlink modifications. |
-| [`docs/deployment.md`](docs/deployment.md) | Pages workflow, one-time setup, troubleshooting. |
-| [`docs/decisions/`](docs/decisions/README.md) | Architecture decision records, including the open decision. |
-| [`AGENTS.md`](AGENTS.md) | Instructions for contributors and AI agents. |
+| [`docs/module-interfaces.md`](docs/module-interfaces.md) | Public API of every runtime module. |
+| [`docs/implementation-roadmap.md`](docs/implementation-roadmap.md) | Phases, acceptance evidence and current status. |
+| [`docs/testing-strategy.md`](docs/testing-strategy.md) | Test inventory, invariants, tolerances, browser checks. |
+| [`docs/visualization-design.md`](docs/visualization-design.md) | Layout, tokens, motion, responsive and accessibility rules. |
+| [`docs/experiment-specification.md`](docs/experiment-specification.md) | Baseline, modifications, measured results. |
+| [`docs/deployment.md`](docs/deployment.md) | GitHub Pages workflow, setup and troubleshooting. |
+| [`docs/decisions/`](docs/decisions/README.md) | Architecture decision records. |
+| [`AGENTS.md`](AGENTS.md) | Working rules for contributors and coding agents. |
 
-## Technology
+## Tests and build
 
-Vanilla ES modules, Vite 8, D3 7 (visualization only), Vitest 5, npm. No frontend
-framework, TypeScript, backend, database or math library. Rationale:
-[ADR 0001](docs/decisions/0001-technology-stack.md).
+Verified on the current code:
 
-## Repository layout
-
-```
-index.html            Mount element and Vite entry
-src/app/              Bootstrap, controller, state store
-src/config/           App metadata and PageRank constants
-src/data/             Example and experiment data (empty until phase 7)
-src/domain/           Graph and experiment models, validation
-src/math/             PageRank engine: matrices, vectors, iteration, ranking
-src/services/         Boundary between the app and domain/math
-src/ui/               Panels and the shared panel shell
-src/visualization/    D3 renderers, charts, animation
-src/styles/           Tokens, layout, components, motion
-tests/                Unit, integration and fixture scaffolding
-docs/                 Architecture, mathematics, roadmap, ADRs, deployment
-.github/workflows/    Test, build and Pages deployment
+```text
+Test Files  7 passed (7)
+Tests       111 passed (111)
 ```
 
-Imports only point downwards: `app → ui/services → domain/math → utils`.
-`src/config/` is a leaf of constants and may be imported by any layer. A test in
-`tests/unit/architecture.test.js` enforces the boundaries.
+The suite covers graph validation and editing, matrix construction and shape
+checks, column-stochastic invariants, dangling-page handling, matrix-vector
+multiplication, probability vectors, damped iteration, convergence, ranking,
+experiment comparison, configuration, state and the layer boundaries.
 
-## Deployment
+`npm run build` produces `dist/index.html`, one CSS bundle (~51 kB, ~9.8 kB
+gzipped) and one JS bundle (~216 kB, ~64 kB gzipped) from 81 modules.
 
-`.github/workflows/deploy-pages.yml` runs `npm ci`, `npm test` and `npm run build`
-on every push to `main`, every pull request and manual dispatch; the deploy job
-publishes `dist/` only from `main`. The test/build job runs even before Pages is
-enabled, so a fresh fork still gets CI.
+Browser checks were run in Chrome at 1920×895 and at a 390×844 mobile viewport:
+boot, run, step, play/pause/replay, graph edits, stale results, experiment
+switching, matrix details, help, both themes and horizontal-overflow checks. The
+console is clean apart from Vite's development connection messages.
 
-Enable Settings → Pages → Source: **GitHub Actions**, then push. Full setup, the
-URL pattern and troubleshooting:
-[`docs/deployment.md`](docs/deployment.md).
+## Known limitations
 
-## Keeping this README current
-
-The status table and "Next steps" are updated at the end of every phase together
-with the roadmap's Status column. The checklist is in
-[`AGENTS.md`](AGENTS.md#documentation-upkeep).
+- The interactive UI is verified manually in a browser; the automated suite is
+  unit-level and does not use jsdom. There is no automated drag-and-drop test.
+- There is no persistence: a reload restores the shipped baseline.
+- There is no undo for score runs, only for graph edits.
+- Playback is a replay of recorded vectors. After manual stepping it continues
+  from the current step; Replay from a finished run starts at iteration 0.
+- At most eight pages by design. The PageRank engine itself handles any size.
+- Damping factor and stopping rule are exposed; the teleportation vector is
+  always uniform and there is no personalisation or eigenvalue analysis.
