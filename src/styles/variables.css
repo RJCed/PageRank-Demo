@@ -1,0 +1,80 @@
+/*
+ * Design tokens.
+ *
+ * Every colour, spacing, typography and motion value used by the interface is
+ * defined here once. Components read tokens; they never hard-code values.
+ * Documented in docs/visualization-design.md.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --color-bg: #0a0e13;
+  --color-bg-gradient: radial-gradient(circle at 15% 0%, #12202b 0%, #0a0e13 55%);
+  --color-surface: #111a23;
+  --color-surface-raised: #16212c;
+  --color-surface-sunken: #0d151d;
+  --color-border: #22303d;
+  --color-border-strong: #31445494;
+
+  /* Text */
+  --color-text: #e7eef6;
+  --color-text-muted: #9fb0c0;
+  --color-text-subtle: #6d8092;
+
+  /* Accents: one primary, one secondary, used sparingly */
+  --color-accent: #4cc9b0;
+  --color-accent-strong: #74e6c8;
+  --color-accent-soft: rgba(76, 201, 176, 0.14);
+  --color-accent-secondary: #7c9cf5;
+  --color-accent-secondary-soft: rgba(124, 156, 245, 0.14);
+  --color-warning: #e8b44a;
+  --color-danger: #f2686b;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.375rem;
+  --font-size-2xl: 1.75rem;
+  --font-size-3xl: 2.25rem;
+  --line-height-tight: 1.2;
+  --line-height-base: 1.55;
+  --letter-spacing-wide: 0.04em;
+
+  /* Spacing scale */
+  --space-3xs: 0.25rem;
+  --space-2xs: 0.5rem;
+  --space-xs: 0.75rem;
+  --space-sm: 1rem;
+  --space-md: 1.5rem;
+  --space-lg: 2rem;
+  --space-xl: 3rem;
+  --space-2xl: 4rem;
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --border-width: 1px;
+
+  /* Depth */
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -28px rgba(0, 0, 0, 0.9);
+
+  /* Motion: short by default; every animation communicates a state change */
+  --motion-fast: 120ms;
+  --motion-base: 220ms;
+  --motion-slow: 420ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0.9, 0.2, 1);
+
+  /* Layout */
+  --layout-max-width: 1480px;
+  --layout-gutter: var(--space-md);
+  --panel-min-height: 260px;
+  --graph-panel-min-height: 420px;
+}

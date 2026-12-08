@@ -1,0 +1,11 @@
+/*
+ * Stylesheet entry point.
+ *
+ * Import order matters: tokens first, then layout, components and motion.
+ * Imported once from `src/app/main.js`; Vite bundles it for production.
+ */
+
+@import './variables.css';
+@import './layout.css';
+@import './components.css';
+@import './animations.css';

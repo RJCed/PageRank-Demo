@@ -1,0 +1,105 @@
+/*
+ * Component styles: header text, panels and focus states.
+ *
+ * These rules style the boilerplate shell only. Graph, matrix, simulation and
+ * results components add their own classes inside this file in phases 8-10.
+ */
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+.app-header__title {
+  font-size: var(--font-size-3xl);
+  font-weight: 650;
+  line-height: var(--line-height-tight);
+  letter-spacing: -0.01em;
+}
+
+.app-header__tagline {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-lg);
+}
+
+.app-header__status {
+  align-self: flex-start;
+  margin-top: var(--space-2xs);
+  padding: var(--space-3xs) var(--space-xs);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  font-size: var(--font-size-xs);
+  letter-spacing: var(--letter-spacing-wide);
+  text-transform: uppercase;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-height: var(--panel-min-height);
+  padding: var(--space-md);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-surface-sunken) 100%);
+  box-shadow: var(--shadow-panel);
+}
+
+.panel__title {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  line-height: var(--line-height-tight);
+}
+
+.panel__description {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.panel__body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  margin-top: var(--space-xs);
+  border: var(--border-width) dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  padding: var(--space-md);
+  text-align: center;
+}
+
+.panel__placeholder {
+  max-width: 46ch;
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-base);
+}
+
+.app-fatal {
+  margin: var(--space-lg) 0;
+  padding: var(--space-md);
+  border: var(--border-width) solid var(--color-danger);
+  border-radius: var(--radius-md);
+  color: var(--color-danger);
+  font-family: var(--font-mono);
+}
+
+:where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,46 @@
+/*
+ * Motion.
+ *
+ * Animations are reserved for changes that carry meaning: a score moving, a
+ * new iteration, a panel appearing. They are short and never block input.
+ * Playback must respect prefers-reduced-motion (handled globally in
+ * components.css).
+ */
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.panel {
+  animation: panel-enter var(--motion-slow) var(--ease-emphasized) both;
+}
+
+.app-header__status {
+  animation: status-pulse 2.4s var(--ease-standard) 1;
+}
+
+/* Future hooks: applied by the animation controller in roadmap phase 10. */
+.is-transitioning-score {
+  transition: opacity var(--motion-base) var(--ease-standard);
+}
+
+.is-converged {
+  transition: color var(--motion-base) var(--ease-standard);
+}
