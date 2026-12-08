@@ -20,6 +20,7 @@ import { createIcon } from '../components/icons.js';
  * @property {() => void} onToggleConnectionMode
  * @property {(nodeId: string) => void} onStartConnection
  * @property {(nodeId: string) => void} onConnectNode
+ * @property {(sourceId: string, targetId: string) => void} onConnectNodes
  * @property {() => void} onCancelConnection
  * @property {(nodeId: string) => void} onSelectNode
  * @property {(edge: {source: string, target: string}) => void} onSelectEdge
@@ -234,7 +235,7 @@ export function createGraphPanel(actions) {
   const hint = document.createElement('p');
   hint.className = 'graph-hint';
   hint.innerHTML =
-    'Drag a page to move it. Click to inspect. <kbd>Tab</kbd> reaches every page; <kbd>Enter</kbd> selects; <kbd>Esc</kbd> cancels a link.';
+    'Drag a page to move it. Select a page, then drag a <span class="graph-hint__plus">+</span> handle onto another page to link them. <kbd>Tab</kbd> reaches every page; <kbd>Enter</kbd> selects; <kbd>Esc</kbd> cancels a link.';
 
   element.append(header, stage, hint);
 
@@ -248,6 +249,9 @@ export function createGraphPanel(actions) {
     },
     onEdgeSelected(edge) {
       actions.onSelectEdge(edge);
+    },
+    onNodeConnected(sourceId, targetId) {
+      actions.onConnectNodes(sourceId, targetId);
     },
     onNodeActivated(nodeId) {
       if (currentState?.connectionMode) {
@@ -387,9 +391,13 @@ export function createGraphPanel(actions) {
       state.experiments.find((experiment) => experiment.id === state.activeExperimentId)
         ?.resultsStale,
     );
+    const connectionSignature = state.connectionMode
+      ? `connecting:${state.connectionSourceId ?? ''}`
+      : 'idle';
     const structureSignature = [
       key,
       activeResultsStale,
+      connectionSignature,
       state.graph?.nodes.map((node) => `${node.id}:${node.label}`).join('|'),
       state.graph?.edges.map((edge) => `${edge.source}>${edge.target}`).join('|'),
     ].join('::');
@@ -517,16 +525,24 @@ export function createGraphPanel(actions) {
         actions.onRenameNode(selectedNode.id, renameInput.value);
       });
 
+      const isChoosingDestination =
+        Boolean(state.connectionMode) && state.connectionSourceId === selectedNode.id;
+      const createLinkButton = createButton({
+        label: isChoosingDestination ? 'Choosing destination…' : 'Create link from this page',
+        icon: 'link',
+        variant: 'secondary',
+        className: 'inspector-actions__link',
+        onClick: () => actions.onStartConnection(selectedNode.id),
+      });
+      if (isChoosingDestination) {
+        createLinkButton.disabled = true;
+        createLinkButton.setAttribute('aria-describedby', 'inspector-connect-hint');
+      }
+
       const nodeActions = document.createElement('div');
       nodeActions.className = 'inspector-actions';
       nodeActions.append(
-        createButton({
-          label: 'Create link from this page',
-          icon: 'link',
-          variant: 'secondary',
-          className: 'inspector-actions__link',
-          onClick: () => actions.onStartConnection(selectedNode.id),
-        }),
+        createLinkButton,
         createButton({
           label: 'Delete page',
           icon: 'trash',
@@ -534,6 +550,13 @@ export function createGraphPanel(actions) {
           onClick: () => actions.onDeleteNode(selectedNode.id),
         }),
       );
+
+      const connectionHint = document.createElement('p');
+      connectionHint.id = 'inspector-connect-hint';
+      connectionHint.className = 'inspector-note inspector-note--connect';
+      connectionHint.textContent = isChoosingDestination
+        ? 'Now click the destination page in the graph. Press Esc to cancel.'
+        : 'Starts link mode for this page. Then click the destination page.';
 
       inspectorBody.append(
         scoreRow,
@@ -543,6 +566,7 @@ export function createGraphPanel(actions) {
         incomingGroup,
         renameForm,
         nodeActions,
+        connectionHint,
       );
       return;
     }

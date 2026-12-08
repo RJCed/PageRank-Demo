@@ -200,7 +200,7 @@ They receive already-computed data and emit intent callbacks.
 
 | Module | Export | Contract |
 | --- | --- | --- |
-| `graph/graph-renderer.js` | `createGraphRenderer(container, options)` | `{ update(view), fit(), resetLayout(), destroy() }`. D3 force layout, arrows, score-scaled circles, dangling ring, selection and reduced-motion handling. Copies nodes/edges because state is frozen. |
+| `graph/graph-renderer.js` | `createGraphRenderer(container, options)` | `{ update(view), fit(), resetLayout(), destroy() }`. D3 force layout, arrows, score-scaled circles, dangling ring, selection, four cardinal drag-to-connect handles and reduced-motion handling. `onNodeConnected(sourceId, targetId)` fires when a handle is dropped on another page. Copies nodes/edges because state is frozen. |
 | `graph/graph-interactions.js` | `attachGraphInteractions(svgElement, handlers)` | `{ destroy() }`. Emits `onNodeSelected`, `onNodeActivated`, `onEdgeSelected`, `onCanvasClick`, `onEscape` and `onDelete`; the renderer owns drag physics. |
 | `matrices/matrix-renderer.js` | `createMatrixRenderer(container, options)` | `{ update(matrix, context), destroy() }`. Accessible table with row/column labels, highlighted columns and optional column sums. |
 | `charts/convergence-chart.js` | `createConvergenceChart(container, options)` | `{ update({distances, iterationIndex, tolerance}), destroy() }`. Plots real L1 distances. |

@@ -133,6 +133,19 @@ mobile viewport:
 - Play and Pause: playback freezes and resumes at the current iteration; after
   manual stepping, Play continues from the recorded step.
 - Add pages to eight; the ninth shows the explicit limit message.
+- Click a page without moving the pointer: it becomes selected, the inspector
+  opens and four `+` handles appear. Drag a page body: it moves without opening
+  the inspector.
+- With a page selected, press `Create link from this page`: the connect banner
+  appears, the button disables and reads `Choosing destination…`, and the
+  inspector shows the destination instruction. Click another page to create the
+  link. Escape cancels the mode and restores the normal button without clearing
+  the selected page.
+- Select a page; four `+` handles appear at its cardinal edges. Drag one onto
+  another page: a dashed connector and target highlight appear, and the link is
+  created on drop. Dropping on empty space adds nothing. Dragging to a page that
+  already receives the link shows the duplicate warning. Escape cancels without
+  adding a link or changing the selection.
 - Duplicate link and self-link are rejected with a readable message.
 - Delete a page removes its links; Undo restores the graph.
 - A graph edit shows the stale banner and stale experiment marker; rerun clears it.

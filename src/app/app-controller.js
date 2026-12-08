@@ -701,6 +701,32 @@ export function createAppController({ mountElement, state }) {
   }
 
   /**
+   * Adds a link between two pages and reports why it could not be added.
+   *
+   * @param {string} sourceId - Page that contains the link.
+   * @param {string} targetId - Page that receives the link.
+   * @returns {void}
+   */
+  function connectNodes(sourceId, targetId) {
+    if (sourceId === targetId) {
+      notify('A page cannot link to itself. Choose a different destination.', 'warning');
+      return;
+    }
+    try {
+      addLink({ source: sourceId, target: targetId });
+    } catch (error) {
+      if (error && error.code === 'ERR_DUPLICATE_EDGE') {
+        notify(
+          `${labelFor(sourceId)} already links to ${labelFor(targetId)}.`,
+          'warning',
+        );
+        return;
+      }
+      report(error);
+    }
+  }
+
+  /**
    * Handles a page click while choosing a link.
    *
    * @param {string} nodeId - Clicked page.
@@ -717,23 +743,7 @@ export function createAppController({ mountElement, state }) {
       notify(`Now choose the destination for ${labelFor(nodeId)}.`);
       return;
     }
-    if (snapshot.connectionSourceId === nodeId) {
-      notify('A page cannot link to itself. Choose a different destination.', 'warning');
-      return;
-    }
-    try {
-      addLink({ source: snapshot.connectionSourceId, target: nodeId });
-      state.update({ connectionMode: false, connectionSourceId: null });
-    } catch (error) {
-      if (error && error.code === 'ERR_DUPLICATE_EDGE') {
-        notify(
-          `${labelFor(snapshot.connectionSourceId)} already links to ${labelFor(nodeId)}.`,
-          'warning',
-        );
-        return;
-      }
-      report(error);
-    }
+    connectNodes(snapshot.connectionSourceId, nodeId);
   }
 
   /**
@@ -1335,6 +1345,7 @@ export function createAppController({ mountElement, state }) {
     onToggleConnectionMode: guard(toggleConnection),
     onStartConnection: guard(startConnection),
     onConnectNode: guard(connectNode),
+    onConnectNodes: guard(connectNodes),
     onCancelConnection: guard(cancelConnection),
     onSelectNode: guard(selectNode),
     onSelectEdge: guard(selectEdge),

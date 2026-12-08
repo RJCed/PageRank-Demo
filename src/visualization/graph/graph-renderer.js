@@ -19,6 +19,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const MIN_RADIUS = 25;
 const MAX_RADIUS = 35;
 const BASE_RADIUS = 28;
+const CONNECT_HANDLE_OFFSET = 13;
+const CONNECT_HANDLE_SIDES = ['top', 'right', 'bottom', 'left'];
 
 let rendererCount = 0;
 
@@ -53,6 +55,7 @@ let rendererCount = 0;
  * @property {(nodeId: string) => void} [onNodeSelected]
  * @property {(edge: {source: string, target: string}) => void} [onEdgeSelected]
  * @property {(nodeId: string) => void} [onNodeActivated]
+ * @property {(sourceId: string, targetId: string) => void} [onNodeConnected]
  * @property {() => void} [onCanvasClick]
  * @property {() => void} [onDelete]
  * @property {() => void} [onEscape]
@@ -111,6 +114,8 @@ export function createGraphRenderer(container, options = {}) {
   let newEdgeTimer = null;
   let hasFit = false;
   let userAdjustedView = false;
+  /** @type {null | {sourceId: string, pointerId: number|string, targetId: string|null, x: number, y: number}} */
+  let connectionDrag = null;
 
   /** @type {Map<string, any>} */
   const nodeCache = new Map();
@@ -166,6 +171,14 @@ export function createGraphRenderer(container, options = {}) {
   const viewport = svg.append('g').attr('class', 'graph-viewport');
   const linkLayer = viewport.append('g').attr('class', 'graph-links');
   const nodeLayer = viewport.append('g').attr('class', 'graph-nodes');
+  const connectLayer = viewport.insert('g', () => nodeLayer.node()).attr('class', 'graph-connect');
+
+  const connectPreview = connectLayer
+    .append('g')
+    .attr('class', 'connect-drag')
+    .style('display', 'none');
+  connectPreview.append('path').attr('class', 'connect-drag__line').attr('fill', 'none');
+  connectPreview.append('circle').attr('class', 'connect-drag__dot').attr('r', 4.5);
 
   const zoom = d3
     .zoom()
@@ -213,6 +226,240 @@ export function createGraphRenderer(container, options = {}) {
     onEscape: () => options.onEscape?.(),
     isClickSuppressed: () => suppressClick,
   });
+
+  /**
+   * Stops the drag-to-connect gesture without creating a link.
+   *
+   * @returns {void}
+   */
+  function stopConnectionDrag() {
+    window.removeEventListener('pointermove', moveNodeConnection);
+    window.removeEventListener('pointerup', endNodeConnection);
+    window.removeEventListener('pointercancel', endNodeConnection);
+    window.removeEventListener('keydown', handleConnectionKeydown, true);
+    window.removeEventListener('blur', cancelConnectionDrag);
+    connectionDrag = null;
+    connectPreview.style('display', 'none');
+    svg.classed('graph--drag-connect', false);
+    svg.node().style.touchAction = '';
+    nodeLayer
+      .selectAll('g.node')
+      .classed('node--connect-source', false)
+      .classed('node--connect-target', false)
+      .classed('node--connect-candidate', false);
+  }
+
+  /**
+   * Returns the page under a graph-space point, excluding the source page.
+   *
+   * @param {number} x - Graph-space x.
+   * @param {number} y - Graph-space y.
+   * @param {string} sourceId - Page the drag started from.
+   * @returns {string|null} Target page id.
+   */
+  function connectionTargetAt(x, y, sourceId) {
+    let match = null;
+    let best = Infinity;
+    for (const node of nodes) {
+      if (node.id === sourceId) {
+        continue;
+      }
+      const distance = Math.hypot(node.x - x, node.y - y);
+      if (distance <= node.radius + 16 && distance < best) {
+        match = node;
+        best = distance;
+      }
+    }
+    return match ? match.id : null;
+  }
+
+  /**
+   * Draws the temporary link from the source page to the pointer.
+   *
+   * @returns {void}
+   */
+  function drawConnectionPreview() {
+    if (!connectionDrag) {
+      return;
+    }
+    const source = nodeCache.get(connectionDrag.sourceId);
+    if (!source) {
+      return;
+    }
+
+    const dx = connectionDrag.x - source.x;
+    const dy = connectionDrag.y - source.y;
+    const distance = Math.hypot(dx, dy) || 1;
+    const ux = dx / distance;
+    const uy = dy / distance;
+    const startX = source.x + ux * (source.radius + 3);
+    const startY = source.y + uy * (source.radius + 3);
+    const validTarget = Boolean(connectionDrag.targetId);
+
+    connectPreview.style('display', null);
+    connectPreview.classed('is-valid', validTarget);
+    connectPreview.classed('is-invalid', !validTarget);
+    connectPreview
+      .select('path.connect-drag__line')
+      .attr('d', `M${startX},${startY} L${connectionDrag.x},${connectionDrag.y}`)
+      .attr('marker-end', `url(#${markerPrefix}-${validTarget ? 'out' : 'muted'})`);
+    connectPreview
+      .select('circle.connect-drag__dot')
+      .attr('cx', connectionDrag.x)
+      .attr('cy', connectionDrag.y);
+  }
+
+  /**
+   * Updates the target highlight while the pointer moves.
+   *
+   * @param {PointerEvent} event - Pointer move event.
+   * @returns {void}
+   */
+  function moveNodeConnection(event) {
+    if (!connectionDrag || event.pointerId !== connectionDrag.pointerId) {
+      return;
+    }
+    event.preventDefault();
+    const [x, y] = d3.pointer(event, viewport.node());
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      return;
+    }
+    connectionDrag.x = x;
+    connectionDrag.y = y;
+    const targetId = connectionTargetAt(x, y, connectionDrag.sourceId);
+    if (targetId !== connectionDrag.targetId) {
+      connectionDrag.targetId = targetId;
+      nodeLayer
+        .selectAll('g.node')
+        .classed('node--connect-target', (node) => node.id === targetId);
+    }
+    drawConnectionPreview();
+  }
+
+  /**
+   * Finishes the drag-to-connect gesture and creates the link on a valid drop.
+   *
+   * @param {PointerEvent} event - Pointer up or cancel event.
+   * @returns {void}
+   */
+  function endNodeConnection(event) {
+    if (!connectionDrag || event.pointerId !== connectionDrag.pointerId) {
+      return;
+    }
+    const { sourceId } = connectionDrag;
+    let targetId = null;
+    if (event.type === 'pointerup') {
+      const [x, y] = d3.pointer(event, viewport.node());
+      targetId = connectionTargetAt(x, y, sourceId);
+    }
+    stopConnectionDrag();
+    setTimeout(() => {
+      suppressClick = false;
+    }, 0);
+    if (targetId) {
+      options.onNodeConnected?.(sourceId, targetId);
+    }
+  }
+
+  /**
+   * Starts dragging from one of a selected page's four plus handles.
+   *
+   * @param {PointerEvent} event - Pointer down event.
+   * @param {any} node - Source simulation node.
+   * @returns {void}
+   */
+  function beginNodeConnection(event, node) {
+    if (connectionDrag || view.connectionMode || event.button !== 0) {
+      return;
+    }
+    if (event.isPrimary === false) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+
+    const [x, y] = d3.pointer(event, viewport.node());
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      return;
+    }
+
+    connectionDrag = {
+      sourceId: node.id,
+      pointerId: event.pointerId ?? 'mouse',
+      targetId: null,
+      x,
+      y,
+    };
+    suppressClick = true;
+    svg.classed('graph--drag-connect', true);
+    svg.node().style.touchAction = 'none';
+    nodeLayer
+      .selectAll('g.node')
+      .classed('node--connect-source', (item) => item.id === node.id)
+      .classed('node--connect-candidate', (item) => item.id !== node.id);
+    drawConnectionPreview();
+
+    window.addEventListener('pointermove', moveNodeConnection, { passive: false });
+    window.addEventListener('pointerup', endNodeConnection);
+    window.addEventListener('pointercancel', endNodeConnection);
+    window.addEventListener('keydown', handleConnectionKeydown, true);
+    window.addEventListener('blur', cancelConnectionDrag);
+  }
+
+  /**
+   * Cancels a connection drag when the window loses focus.
+   *
+   * @returns {void}
+   */
+  function cancelConnectionDrag() {
+    if (!connectionDrag) {
+      return;
+    }
+    stopConnectionDrag();
+    setTimeout(() => {
+      suppressClick = false;
+    }, 0);
+  }
+
+  /**
+   * Cancels a connection drag with Escape without changing the selection.
+   *
+   * @param {KeyboardEvent} event - Key event.
+   * @returns {void}
+   */
+  function handleConnectionKeydown(event) {
+    if (event.key !== 'Escape' || !connectionDrag) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    cancelConnectionDrag();
+  }
+
+  /**
+   * Places the four connection handles just outside each page circle.
+   *
+   * @returns {void}
+   */
+  function positionConnectHandles() {
+    nodeLayer
+      .selectAll('g.node')
+      .selectAll('g.node__connect')
+      .attr('transform', function placeHandle(node) {
+        const side = this.getAttribute('data-connect-handle');
+        const offset = node.radius + CONNECT_HANDLE_OFFSET;
+        if (side === 'top') {
+          return `translate(0,${-offset})`;
+        }
+        if (side === 'right') {
+          return `translate(${offset},0)`;
+        }
+        if (side === 'bottom') {
+          return `translate(0,${offset})`;
+        }
+        return `translate(${-offset},0)`;
+      });
+  }
 
   /**
    * Recomputes node radii from the score range.
@@ -581,6 +828,7 @@ export function createGraphRenderer(container, options = {}) {
       .text((node) => (typeof node.rank === 'number' ? String(node.rank) : ''));
 
     simulation.force('collide', d3.forceCollide((node) => node.radius + 22).iterations(2));
+    positionConnectHandles();
   }
 
   /**
@@ -619,6 +867,24 @@ export function createGraphRenderer(container, options = {}) {
     rankGroup.append('circle').attr('r', 9);
     rankGroup.append('text').attr('text-anchor', 'middle').attr('dy', '0.34em');
 
+    const handles = enter
+      .append('g')
+      .attr('class', 'node__connect-handles')
+      .attr('aria-hidden', 'true');
+    for (const side of CONNECT_HANDLE_SIDES) {
+      const handle = handles
+        .append('g')
+        .attr('class', `node__connect node__connect--${side}`)
+        .attr('data-connect-handle', side)
+        .attr('role', 'presentation');
+      handle.append('circle').attr('r', 9);
+      handle.append('path').attr('d', 'M-3.5 0H3.5M0 -3.5V3.5');
+      handle.append('title').text((node) => `Drag to create a link from ${node.label}`);
+      handle.on('pointerdown', function onHandlePointerDown(event, node) {
+        beginNodeConnection(event, node);
+      });
+    }
+
     if (!prefersReducedMotion()) {
       enter
         .style('opacity', 0)
@@ -637,15 +903,23 @@ export function createGraphRenderer(container, options = {}) {
     const drag = d3
       .drag()
       .clickDistance(5)
+      .filter(
+        (event) =>
+          !event.ctrlKey &&
+          !event.button &&
+          !(event.target instanceof Element && event.target.closest('[data-connect-handle]')),
+      )
       .on('start', (event, node) => {
-        suppressClick = true;
         userAdjustedView = true;
         if (!event.active) {
           simulation.alphaTarget(0.12).restart();
         }
         node.fx = node.x;
         node.fy = node.y;
-        d3.select(event.sourceEvent.target.closest('.node')).classed('node--dragging', true);
+        nodeLayer
+          .selectAll('g.node')
+          .filter((item) => item.id === node.id)
+          .classed('node--dragging', true);
       })
       .on('drag', (event, node) => {
         node.fx = event.x;
@@ -657,10 +931,10 @@ export function createGraphRenderer(container, options = {}) {
         }
         node.fx = node.x;
         node.fy = node.y;
-        d3.select(event.sourceEvent.target.closest('.node')).classed('node--dragging', false);
-        setTimeout(() => {
-          suppressClick = false;
-        }, 0);
+        nodeLayer
+          .selectAll('g.node')
+          .filter((item) => item.id === node.id)
+          .classed('node--dragging', false);
       });
 
     merged.call(drag);
@@ -751,6 +1025,7 @@ export function createGraphRenderer(container, options = {}) {
       connectionMode: Boolean(nextView.connectionMode),
       connectionSourceId: nextView.connectionSourceId ?? null,
     };
+    svg.classed('graph--connect-mode', view.connectionMode);
 
     const measuredWidth = Math.max(container.clientWidth || 0, 320);
     const measuredHeight = Math.max(container.clientHeight || 0, 320);
@@ -898,6 +1173,7 @@ export function createGraphRenderer(container, options = {}) {
     resetLayout,
     destroy() {
       destroyed = true;
+      stopConnectionDrag();
       interactions.destroy();
       resizeObserver?.disconnect();
       simulation.stop();

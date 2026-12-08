@@ -49,7 +49,7 @@ export function createHelpDialog() {
     ],
     [
       'Connect them.',
-      'Select Create link, choose the source page, then the destination. Click a link to inspect or delete it. Drag a page to move it; the layout keeps your position.',
+      'Select a page, then drag one of the four + handles onto another page. You can also use Create link from this page in the inspector, or the toolbar Create link button, then choose the destination. Click a link to inspect or delete it. Drag a page body to move it; the layout keeps your position.',
     ],
     [
       'Run the math.',

@@ -37,11 +37,15 @@ requirement.
 
 - Start from a six-page example network with ten directed links, then add up to
   eight pages, rename them, drag them, and delete them.
-- Create links with the toolbar (`Create link`, then pick source and target) or
-  with the keyboard (`Enter` on a focused page). Duplicate and self-links are
-  rejected with a message instead of silently ignored.
-- Select a page to highlight its incoming and outgoing links and open a compact
-  inspector with incoming/outgoing counts and rename/delete actions.
+- Create links by selecting a page and dragging one of its four cardinal `+`
+  handles onto another page. The inspector's `Create link from this page`
+  button starts the same mode with the source already chosen; click a
+  destination to finish. The toolbar (`Create link`, then pick source and
+  target) and the keyboard (`Enter` on a focused page) remain available.
+  Duplicate and self-links are rejected with a message.
+- Click a page to select it, highlight its incoming and outgoing links, and open
+  a compact inspector with incoming/outgoing counts and rename/delete actions.
+  A click without movement selects; dragging the page body only moves it.
 - Run the whole algorithm, step exactly one matrix-vector multiplication, or
   play the recorded iterations back. Pause keeps the current iteration.
 - Compare the baseline with two link modifications. All three use the same page
@@ -176,13 +180,14 @@ checks, column-stochastic invariants, dangling-page handling, matrix-vector
 multiplication, probability vectors, damped iteration, convergence, ranking,
 experiment comparison, configuration, state and the layer boundaries.
 
-`npm run build` produces `dist/index.html`, one CSS bundle (~51 kB, ~9.8 kB
-gzipped) and one JS bundle (~216 kB, ~64 kB gzipped) from 81 modules.
+`npm run build` produces `dist/index.html`, one CSS bundle (~53 kB, ~10.1 kB
+gzipped) and one JS bundle (~220 kB, ~65.6 kB gzipped) from 81 modules.
 
 Browser checks were run in Chrome at 1920×895 and at a 390×844 mobile viewport:
-boot, run, step, play/pause/replay, graph edits, stale results, experiment
-switching, matrix details, help, both themes and horizontal-overflow checks. The
-console is clean apart from Vite's development connection messages.
+boot, run, step, play/pause/replay, graph edits including drag-to-connect handles,
+stale results, experiment switching, matrix details, help, both themes and
+horizontal-overflow checks. The console is clean apart from Vite's development
+connection messages.
 
 ## Known limitations
 

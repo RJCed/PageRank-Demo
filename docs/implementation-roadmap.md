@@ -142,8 +142,8 @@ notes.
 Test Files  7 passed (7)
 Tests       111 passed (111)
 vite build  ✓ 81 modules transformed
-            dist/assets/index-*.css  51.11 kB │ gzip: 9.79 kB
-            dist/assets/index-*.js  215.90 kB │ gzip: 64.32 kB
+            dist/assets/index-*.css  52.98 kB │ gzip: 10.07 kB
+            dist/assets/index-*.js  220.12 kB │ gzip: 65.58 kB
 ```
 
 ## Working rules for future changes

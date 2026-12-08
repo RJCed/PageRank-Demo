@@ -691,6 +691,11 @@ kbd {
   color: var(--color-warning);
 }
 
+.inspector-note--connect {
+  color: var(--color-primary);
+  font-weight: 550;
+}
+
 .inspector-group h4 {
   margin: 0 0 0.35rem;
   color: var(--color-text-subtle);
@@ -1086,6 +1091,106 @@ kbd {
 
 .node--dragging .node__body {
   stroke-width: 2.5;
+}
+
+/* Drag-from-any-side connection handles */
+.node__connect {
+  opacity: 0;
+  pointer-events: none;
+  cursor: crosshair;
+  touch-action: none;
+  transition: opacity var(--motion-fast) var(--ease-standard);
+}
+
+.node--selected .node__connect {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.graph-canvas.graph--connect-mode .node--selected .node__connect {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.node__connect circle {
+  fill: var(--color-surface);
+  stroke: var(--color-primary);
+  stroke-width: 1.5;
+  transition:
+    fill var(--motion-fast) var(--ease-standard),
+    stroke var(--motion-fast) var(--ease-standard);
+}
+
+.node__connect path {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  transition: stroke var(--motion-fast) var(--ease-standard);
+}
+
+.node__connect:hover circle,
+.node__connect:focus-visible circle {
+  fill: var(--color-primary);
+}
+
+.node__connect:hover path,
+.node__connect:focus-visible path {
+  stroke: var(--color-on-primary);
+}
+
+.graph--drag-connect .node--connect-candidate .node__body {
+  stroke: var(--color-primary);
+  stroke-dasharray: 3 3;
+}
+
+.graph--drag-connect .node--connect-source .node__halo,
+.node--connect-target .node__halo {
+  opacity: 1;
+}
+
+.node--connect-target .node__body {
+  stroke: var(--color-primary);
+  stroke-width: 3;
+}
+
+.connect-drag__line {
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+
+.connect-drag__dot {
+  fill: var(--color-primary);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.connect-drag.is-invalid .connect-drag__line {
+  stroke: var(--color-text-subtle);
+  opacity: 0.65;
+}
+
+.connect-drag.is-invalid .connect-drag__dot {
+  fill: var(--color-text-subtle);
+}
+
+.graph-hint__plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  margin-inline: 0.1rem;
+  border: 1px solid var(--color-primary-border);
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* -------------------------------------------------------------------------

@@ -158,7 +158,19 @@ Rules:
 - Selected page: solid primary stroke; incoming links and neighbours use the amber
   secondary token; outgoing links and neighbours use the primary token.
 - Link mode dims unrelated nodes, highlights the source, and shows a helper line
-  until a target is chosen. Escape cancels.
+  until a target is chosen. The inspector repeats the instruction, disables its
+  `Create link from this page` button and turns the label into
+  `Choosing destination…` until the mode ends. Escape cancels without clearing
+  the selected page.
+- A click without movement selects a page and opens the inspector. A page-body
+  drag only moves the page; the renderer does not suppress clicks on pointerdown,
+  and D3 suppresses the follow-up click only after real movement.
+- Selecting a page reveals four small `+` handles at its top, right, bottom and
+  left edges. Dragging any handle draws a dashed connector to the pointer,
+  highlights the page under it, and creates the directed link on drop. The four
+  handles are one gesture with four entry points, not four different link types.
+  The dashed connector follows the pointer directly; it adds no animation of its
+  own, so reduced-motion preferences need no special handling.
 - Dragging is smooth and stops the force simulation while the pointer is down.
   "Fit graph" and "Reset layout" are separate: fit changes the viewport, reset
   restarts the seeded layout.
