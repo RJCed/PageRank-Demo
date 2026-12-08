@@ -11,7 +11,8 @@
  *   duplicates). Unit tests and small documentation examples use two- or
  *   three-page graphs.
  * - {@link validateProjectScope} adds the assignment's 6-8 page requirement.
- *   The three shipped experiments must pass it; a toy graph does not need to.
+ *   The three shipped experiments must pass it through `validateExperimentSet`;
+ *   a toy graph does not need to.
  *
  * @module domain/graph/graph-validation
  */
@@ -67,7 +68,7 @@ export function validateGraph(graph) {
  *
  * This is a project rule, not a graph rule: a two-page graph is structurally
  * valid and is used in documentation and unit tests, but it is not a valid
- * published experiment. `validateExperiment` and `createExperimentSet` call this
+ * published experiment. `validateExperiment` and `validateExperimentSet` call this
  * function in addition to {@link validateGraph}.
  *
  * @param {import('./graph-model.js').WebGraph} graph - Graph to check.

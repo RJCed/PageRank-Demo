@@ -21,6 +21,7 @@ modules.
 | `ERR_NODE_SET_MISMATCH` | Two rankings or experiments cover different pages. |
 | `ERR_EXPERIMENT_SET_INVALID` | The experiment set is not one baseline plus two modifications with a shared node order. |
 | `ERR_EXPERIMENTS_NOT_RUN` | Comparison requested before results exist. |
+| `ERR_OPTIONS_MISMATCH` | Experiments were run with different resolved options and cannot be compared. |
 
 Errors carry `code`, and where useful a `functionName` or `issues` array, so the
 interface can show a specific message instead of a stack trace.

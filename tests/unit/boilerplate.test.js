@@ -37,6 +37,7 @@ describe('configuration', () => {
     expect(() => assertDanglingPolicyDecided({ danglingPolicy: 'teleport' })).toThrowError(
       TypeError,
     );
+    expect(() => assertDanglingPolicyDecided('uniform')).toThrowError(TypeError);
     expect(() => resolvePagerankOptions({ danglingPolicy: 'invented' })).toThrowError(TypeError);
   });
 
@@ -131,6 +132,36 @@ describe('application state', () => {
     const third = createAppState({ currentVector: source });
     source[0] = 0.9;
     expect(third.getState().currentVector).toEqual([0.5, 0.5]);
+  });
+
+  it('deep-clones and deeply freezes nested state objects', () => {
+    const graph = { nodes: [{ id: 'page-a', label: 'Page A' }], edges: [] };
+    const matrixView = {
+      nodeIds: ['page-a'],
+      adjacency: [[0]],
+      transition: [[0]],
+      resolvedTransition: [[1]],
+      danglingIndices: [0],
+      options: { dampingFactor: 0.85 },
+    };
+    const state = createAppState({ graph, matrixView });
+
+    expect(state.getState().graph).not.toBe(graph);
+    expect(state.getState().matrixView).not.toBe(matrixView);
+    expect(() => state.getState().graph.nodes.push({ id: 'page-b', label: 'Page B' })).toThrowError(
+      TypeError,
+    );
+    expect(() => state.getState().matrixView.adjacency[0].push(1)).toThrowError(TypeError);
+
+    graph.nodes[0].id = 'changed';
+    expect(state.getState().graph.nodes[0].id).toBe('page-a');
+  });
+
+  it('rejects unknown state fields and malformed arrays', () => {
+    expect(() => createAppState({ nonsense: true })).toThrowError(TypeError);
+    expect(() => createAppState({ experiments: null })).toThrowError(TypeError);
+    expect(() => createAppState().update({ nonsense: true })).toThrowError(TypeError);
+    expect(() => createAppState().update({ experiments: null })).toThrowError(TypeError);
   });
 
   it('isolates a throwing listener so later listeners still run', () => {

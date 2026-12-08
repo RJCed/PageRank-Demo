@@ -4,6 +4,11 @@
  * Presentation only: it receives a validated graph and draws it. It must not
  * import from `src/math` and must not compute scores, matrices or rankings.
  *
+ * The graph arrives deeply frozen from application state. D3 mutates its
+ * simulation data (x, y, vx, vy), so the renderer must copy nodes and edges into
+ * simulation-owned objects and must never write layout fields onto the state
+ * graph.
+ *
  * @module visualization/graph/graph-renderer
  */
 

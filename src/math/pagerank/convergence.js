@@ -39,7 +39,8 @@ export function vectorL1Distance(previous, next) {
  * @param {number} options.tolerance - Maximum accepted L1 distance, in (0, 1).
  * @returns {boolean} True when `vectorL1Distance(previous, next) <= tolerance`.
  *
- * @throws {RangeError} If `tolerance` is not a number in (0, 1).
+ * @throws {TypeError} If `tolerance` is not a number.
+ * @throws {RangeError} If `tolerance` is outside (0, 1).
  * @throws {Error} With `code === 'ERR_NOT_IMPLEMENTED'` in this boilerplate.
  *
  * TODO: Implement in roadmap phase 6.

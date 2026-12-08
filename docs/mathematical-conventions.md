@@ -129,7 +129,7 @@ r(k+1) = d · M · r(k) + (1 − d) · v
 | --- | --- | --- |
 | `r(k)` | PageRank probability vector after iteration `k` | `createUniformVector` for `k = 0` |
 | `r(k+1)` | Vector after one more iteration | `pagerankStep` |
-| `M` | Column-stochastic transition matrix | `buildTransitionMatrix` |
+| `M` | Column-stochastic matrix after the dangling policy | `buildTransitionMatrix` → `applyDanglingPolicy` |
 | `d` | Damping factor, `0 ≤ d < 1` | `DEFAULT_DAMPING_FACTOR` = `0.85` |
 | `v` | Teleportation probability vector, uniform | `createUniformVector` |
 | `1 − d` | Teleport probability, `0.15` at the default | derived from `d` |
@@ -237,7 +237,7 @@ Rules:
 | Id | Invariant | Enforced by |
 | --- | --- | --- |
 | I1 | `M` is square, `n = nodeIds.length` | `buildTransitionMatrix` tests |
-| I2 | Every column of `M` sums to 1 ± `1e-12` | `isColumnStochastic` |
+| I2 | Every column of the **resolved** `M` sums to 1 ± `1e-12`; raw dangling columns are explicitly not stochastic | `isColumnStochastic` |
 | I3 | Every entry of `M` is ≥ 0 | `isColumnStochastic` |
 | I4 | Every vector length equals `n` | dimension checks |
 | I5 | `r[i] ≥ 0` and `Σ r[i] = 1 ± 1e-12` | `assertProbabilityVector` |

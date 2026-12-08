@@ -80,11 +80,15 @@ export function applyDanglingPolicy(transitionMatrix, danglingIndices, options) 
  *
  * @throws {Error} With `code === 'ERR_DANGLING_POLICY_UNDECIDED'` when no policy
  *   is selected, with a message pointing at the ADR.
- * @throws {TypeError} If the policy is a string that is not in
- *   `DANGLING_POLICY_OPTIONS` (for example the removed `"teleport"` option).
+ * @throws {TypeError} If `options` is not an object, or if the policy is a value
+ *   that is not in `DANGLING_POLICY_OPTIONS` (for example the removed
+ *   `"teleport"` option).
  */
 export function assertDanglingPolicyDecided(options) {
-  if (!options || options.danglingPolicy === null || options.danglingPolicy === undefined) {
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+    throw new TypeError('assertDanglingPolicyDecided expects an options object.');
+  }
+  if (options.danglingPolicy === null || options.danglingPolicy === undefined) {
     const error = new Error(
       'Dangling-page policy is not decided. Choose one of DANGLING_POLICY_OPTIONS ' +
         'and set `danglingPolicy` before running the engine; see ' +

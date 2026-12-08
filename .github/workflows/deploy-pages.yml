@@ -6,8 +6,8 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Least privilege at the workflow level. The deploy job adds the two scopes that
-# publishing needs; the build job only reads the repository.
+# Least privilege at the workflow level. The deploy job re-declares `contents:
+# read` and adds the two scopes that publishing needs; the build job only reads.
 permissions:
   contents: read
 
@@ -44,6 +44,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:

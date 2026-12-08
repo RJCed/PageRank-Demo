@@ -269,8 +269,11 @@ individual matrices to `visualization/matrices/matrix-renderer.js`.
 ```
 
 Initial values are in `INITIAL_STATE`: everything empty, status `"boilerplate"`.
-Snapshots are frozen and array fields are copied on every update, so a panel
-cannot mutate official state by keeping a reference. The `IterationRun` driver is
+Snapshots are deep-cloned and deeply frozen on every update, so a panel cannot
+mutate official state by keeping a reference to `graph`, `experiments`,
+`matrixView`, a vector or a nested matrix. The freeze is intentional: D3 must
+copy nodes and edges into simulation-owned objects before adding `x`, `y`, `vx` or
+`vy`. The `IterationRun` driver is
 held by the controller, not by the store: it is behaviour, not state.
 
 ## 10. Iteration run (interface driver)

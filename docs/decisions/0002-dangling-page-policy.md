@@ -81,8 +81,10 @@ filled in.
 1. Choose one id from `DANGLING_POLICY_OPTIONS` (`uniform` or `self-link`).
 2. Record it here: change the status to Accepted, set the chosen option, add one
    sentence of justification.
-3. Set it explicitly where runs are configured (experiment data or run options) — not
-   by changing `PAGERANK_DEFAULTS` silently.
+3. Set it explicitly in the resolved run options used by the experiment service,
+   and let `withResults` record that option set on every experiment. There is no
+   per-experiment `danglingPolicy` field, and the policy must not differ between
+   runs in one comparison. Do not change `PAGERANK_DEFAULTS` silently.
 4. Implement the matching branch in `src/math/pagerank/dangling-pages.js`, keep the
    guard, and add the phase-4 tests.
 5. Update `docs/mathematical-conventions.md` §9 and the status table in `README.md`.

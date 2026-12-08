@@ -72,7 +72,7 @@ npm run preview
 | --- | --- | --- |
 | Blank page, 404s for `/assets/...` | `base` was changed to an absolute path | Keep `base: './'` in `vite.config.js`; rebuild. |
 | Deploy job skipped | Triggered by a pull request, or a manual run on a non-`main` branch | Merge to `main`, or dispatch the workflow on `main`. |
-| `Resource not accessible by integration` | Pages permissions missing | Confirm `pages: write` and `id-token: write` on the **deploy** job; re-run. |
+| `Resource not accessible by integration` | Pages permissions missing | Confirm `contents: read`, `pages: write` and `id-token: write` on the **deploy** job; re-run. |
 | Deploy job fails because Pages is not enabled | The repository setting was never switched on | Settings → Pages → Source: **GitHub Actions**, then re-run. The test/build job is independent and should still be green. |
 | `npm ci` fails | Lockfile out of sync with `package.json` | Run `npm install` locally, commit `package-lock.json`. |
 | Workflow warns an action is outdated | Action major version moved on | Bump the tag (`checkout`, `setup-node`, `upload-pages-artifact`, `deploy-pages`); the structure stays the same. For stricter supply-chain control, pin a commit SHA instead of a major tag and let Dependabot update it. |

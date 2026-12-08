@@ -237,7 +237,9 @@ and no result is hard-coded anywhere.
 
 **Deliverables:**
 
-- D3 force layout with directed arrows, labels and stable node identity.
+- D3 force layout with directed arrows, labels and stable node identity, on
+  simulation-owned copies. `state.graph` is deeply frozen; layout fields must not
+  be written onto it.
 - Click-drag from one node to another to add a link; select to remove.
 - Invalid edits rejected through the service, with the message shown.
 - `state.graph` updated via the controller; no editing logic in the renderer.

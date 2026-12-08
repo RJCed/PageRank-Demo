@@ -139,6 +139,9 @@ Target: WCAG 2.2 AA.
   math.
 - `graph-renderer.js` owns the SVG: scales, force simulation, arrows, labels.
 - `graph-interactions.js` owns gestures and emits intent; it does not mutate state.
+- State graphs are deeply frozen. Copy nodes and edges into simulation-owned
+  objects before D3 adds `x`, `y`, `vx` or `vy`; never write layout fields onto
+  `state.graph`.
 - Charts are separate modules so a panel can show one without the graph.
 - The renderer receives a `WebGraph` and a `Map<nodeId, number>` of scores. If it
   needs a number that is not in those arguments, the design is wrong.

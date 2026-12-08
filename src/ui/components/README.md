@@ -6,7 +6,7 @@ emit intent out through callbacks; they never import from `src/math` or
 
 | File | Status | Purpose |
 | --- | --- | --- |
-| `panel-shell.js` | Implemented | Labelled panel frame (title, description, body slot) shared by the four panels. |
+| `panel-shell.js` | Implemented | Labelled panel frame (title, description, body slot, `role="status"` live region) shared by the four panels. |
 
 Planned components, to be added only when a second panel actually needs them:
 

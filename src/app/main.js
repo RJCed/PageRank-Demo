@@ -58,6 +58,14 @@ function bootstrap() {
     controller = createAppController({ mountElement, state });
     controller.start();
   } catch (error) {
+    if (controller) {
+      try {
+        controller.destroy();
+      } catch (cleanupError) {
+        console.error('Failed to clean up a partially started application:', cleanupError);
+      }
+      controller = null;
+    }
     renderFatalError(document.getElementById(APP_CONFIG.mountId) ?? document.body, error);
     console.error('Application failed to start:', error);
   }

@@ -103,7 +103,6 @@ export function createAppController({ mountElement, state }) {
       if (started) {
         return;
       }
-      started = true;
 
       const main = document.createElement('main');
       main.className = 'app-main';
@@ -125,6 +124,7 @@ export function createAppController({ mountElement, state }) {
       mountElement.replaceChildren(createHeader(), main);
       unsubscribe = state.subscribe(render);
       render(state.getState());
+      started = true;
     },
 
     destroy() {
@@ -134,7 +134,11 @@ export function createAppController({ mountElement, state }) {
         unsubscribe = null;
       }
       for (const panel of panels) {
-        panel.destroy();
+        try {
+          panel.destroy();
+        } catch (error) {
+          console.error('Panel failed to destroy:', error);
+        }
       }
       panels = [];
       mountElement.replaceChildren();

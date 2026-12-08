@@ -18,7 +18,8 @@ The single source of truth is [`docs/mathematical-conventions.md`](../../docs/ma
 - Matrices are arrays of rows: `matrix[row][column]`.
 - Vectors are column vectors stored as one-dimensional arrays.
 - `M[i][j]` is the probability of moving from page `j` to page `i`.
-- Every column of `M` sums to 1.
+- `buildTransitionMatrix` returns the raw matrix; `applyDanglingPolicy` repairs
+  dangling columns. Every column of the **resolved** matrix sums to 1.
 - Node order comes from `getNodeIds(graph)` and is never implied.
 
 ## Modules
@@ -26,7 +27,7 @@ The single source of truth is [`docs/mathematical-conventions.md`](../../docs/ma
 | File | Responsibility | Roadmap phase |
 | --- | --- | --- |
 | `matrices/adjacency-matrix.js` | Turn the graph into a 0/1 adjacency matrix. | 2 |
-| `matrices/transition-matrix.js` | Turn the adjacency matrix into the **raw** transition matrix (`1/outdegree`; dangling columns zero); assert the column-sum invariant. | 2 |
+| `matrices/transition-matrix.js` | Turn the adjacency matrix into the **raw** transition matrix (`1/outdegree`; dangling columns zero). The column-sum invariant is asserted on the resolved matrix in phase 4. | 2 |
 | `vectors/probability-vector.js` | Uniform / teleportation vectors, normalisation, probability invariant. | 3 |
 | `pagerank/dangling-pages.js` | Find pages without outgoing links and repair the raw dangling columns with the chosen policy. **Policy undecided.** | 4 |
 | `operations/matrix-vector-multiplication.js` | Multiply a matrix by a column vector. | 2 |

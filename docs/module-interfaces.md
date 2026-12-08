@@ -62,7 +62,7 @@ Typedefs: `GraphNode`, `GraphEdge`, `WebGraph` (see
 | Export | Contract |
 | --- | --- |
 | `validateGraph(graph)` | Structural rules only: at least one node, unique non-empty ids, non-empty labels, known edge endpoints, no duplicate `(source, target)`. Collects **all** issues; never throws for invalid data. |
-| `validateProjectScope(graph)` | The assignment's 6-8 page rule. Kept separate so two- and three-page graphs remain valid in documentation and unit tests; `validateExperiment` and `createExperimentSet` require this check too. |
+| `validateProjectScope(graph)` | The assignment's 6-8 page rule. Kept separate so two- and three-page graphs remain valid in documentation and unit tests; `validateExperiment` and `validateExperimentSet` require this check too. |
 
 Both return `ValidationResult` and throw `TypeError` only when the argument is not
 an object. Rules are listed in the JSDoc and in `tests/unit/graph/README.md`.
@@ -79,7 +79,7 @@ an object. Rules are listed in the JSDoc and in `tests/unit/graph/README.md`.
 | Export | Contract |
 | --- | --- |
 | `validateExperiment(experiment)` | Checks ids, graph structure and 6-8 page scope, `nodeIds` consistency, ranking completeness, history vector lengths, and that scores have recorded `options`. Returns `ValidationResult`. |
-| `validateExperimentSet(experiments)` | Exactly three experiments, unique ids, one baseline (`id === "baseline"`), identical node order across all three, identical recorded `options` across all runs. Returns `ValidationResult`. |
+| `validateExperimentSet(experiments)` | Exactly three experiments, unique ids, one baseline (`id === "baseline"`), identical node order across all three, identical recorded `options` across all runs. This is the only function that emits `OPTIONS_MISMATCH`; `validateExperiment` checks one record in isolation. Returns `ValidationResult`. |
 
 ## 3. Mathematical engine
 
@@ -131,7 +131,7 @@ All functions are pure: same input → same output, no I/O, no time, no randomne
 | Export | Contract |
 | --- | --- |
 | `vectorL1Distance(previous, next)` | `Σ |a[i] − b[i]|`, `≥ 0`. `ERR_DIMENSION_MISMATCH` on length mismatch. |
-| `hasConverged(previous, next, { tolerance })` | `distance ≤ tolerance` (inclusive). `RangeError` unless `tolerance ∈ (0,1)`. |
+| `hasConverged(previous, next, { tolerance })` | `distance ≤ tolerance` (inclusive). `TypeError` for a non-number, `RangeError` unless `tolerance ∈ (0,1)`. |
 | `reachedIterationLimit(iterationCount, maxIterations)` | `iterationCount >= maxIterations`. `RangeError` unless `iterationCount` is a non-negative integer and `maxIterations` a positive integer; `0` is valid because the first check happens before any iteration. |
 
 ### `src/math/pagerank/ranking.js`
@@ -168,7 +168,7 @@ All functions are pure: same input → same output, no I/O, no time, no randomne
 | Module | Export | Contract |
 | --- | --- | --- |
 | `app/app-state.js` | `INITIAL_STATE` | Frozen empty state template; `status: "boilerplate"`. Every store gets fresh arrays. |
-| | `createAppState(overrides)` | `{ getState, update, subscribe }`. Snapshots are frozen and array fields copied; listener failures are isolated. `subscribe` returns an unsubscribe function and throws `TypeError` for a non-function. **Implemented.** |
+| | `createAppState(overrides)` | `{ getState, update, subscribe }`. Snapshots are deep-cloned and deeply frozen; unknown fields and malformed arrays are rejected; listener failures are isolated. `subscribe` returns an unsubscribe function and throws `TypeError` for a non-function. **Implemented.** |
 | `app/app-controller.js` | `createAppController({ mountElement, state })` | `{ start, destroy }`. Builds the header plus `<main>` and four panels, subscribes to state, re-renders on change. `start` is idempotent; `destroy` clears the mount element. Throws `TypeError` for missing dependencies. **Implemented as a shell.** |
 | `ui/components/panel-shell.js` | `createPanel({ id, title, description, placeholder })` | `{ element, body, setStatus, destroy }`. `setStatus` writes to a separate `role="status"` live region outside the body; title ids carry a per-instance suffix. Presentation only. **Implemented.** |
 | `ui/panels/graph-panel.js` | `createGraphPanel()` | `{ element, render(state), destroy }`. **Implemented** as a placeholder shell. |
@@ -183,7 +183,7 @@ All of these are interfaces only, and none may import `src/math` or
 
 | Module | Export | Contract |
 | --- | --- | --- |
-| `graph/graph-renderer.js` | `createGraphRenderer(container, options)` | `{ render(graph), setScores(Map), destroy() }`. Draws; never computes. |
+| `graph/graph-renderer.js` | `createGraphRenderer(container, options)` | `{ render(graph), setScores(Map), destroy() }`. Draws; never computes. Copies nodes/edges into simulation data because the state graph is deeply frozen. |
 | `graph/graph-interactions.js` | `attachGraphInteractions(svgElement, handlers)` | `{ destroy() }`. Emits `onEdgeAdded`, `onEdgeRemoved`, `onNodeSelected`; does not change state. |
 | `matrices/matrix-renderer.js` | `createMatrixRenderer(container, options)` | `{ update(matrix), destroy() }`. Accessible table with row/column labels. |
 | `charts/convergence-chart.js` | `createConvergenceChart(container, options)` | `{ update(iterationHistory), destroy() }`. |
@@ -264,8 +264,8 @@ architecture test remains unchanged. Prefer not to: the current shape is the poi
 | `createRanking` | `pagerank-engine` |
 | `compareRankings` | `experiment-service` |
 | `computePageRank` | `pagerank-service` |
-| `createGraphFromSpec` | `graph-service` consumers, `experiment-service` |
-| `createIterationRun` | controller → simulation panel |
-| `buildMatrixView` | controller → matrix panel → matrix renderer |
+| `createGraphFromSpec` | phase-7 data loader (controller or `experiment-service`) |
+| `createIterationRun` | controller (the returned driver is held there; the panel receives plain vectors through state) |
+| `buildMatrixView` | controller (the result is stored in `state.matrixView`; the panel and renderer receive plain data) |
 
 No UI module appears in the callers of any `math/` function.

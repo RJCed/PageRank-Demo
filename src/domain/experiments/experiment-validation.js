@@ -25,7 +25,8 @@ import { notImplemented } from '../../utils/not-implemented.js';
  * - If `scores` is present, `options` is present: a result without the options
  *   that produced it cannot be compared honestly.
  * - `options`, when present, has the five resolved fields with the documented
- *   types and is identical across all experiments in a set.
+ *   types. Equality across experiments is a set-level rule, checked by
+ *   `validateExperimentSet`.
  * - If `ranking` is present, it contains exactly one entry per node and its
  *   `rank` values are unique and consecutive starting at 1.
  * - If `iterationHistory` is present, every vector has `scores.length` entries.

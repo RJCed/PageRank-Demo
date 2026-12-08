@@ -15,13 +15,12 @@ When the engine works, this folder can hold:
   applied to the shipped experiments.
 - `invalid-graph.json` — a deliberately broken graph for validation tests.
 
-Format (documented in `docs/data-models.md`). Both edge endpoints must be
-declared as nodes:
+Format (documented in `docs/data-models.md`). A graph file is exactly
+`{ nodes, edges }`; the `{ id, name, description, graph }` envelope belongs to an
+experiment file. Both edge endpoints must be declared as nodes:
 
 ```json
 {
-  "id": "toy-graph",
-  "name": "Two pages, one link",
   "nodes": [
     { "id": "page-a", "label": "Page A" },
     { "id": "page-b", "label": "Page B" }

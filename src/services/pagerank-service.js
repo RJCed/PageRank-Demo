@@ -21,7 +21,9 @@ import { notImplemented } from '../utils/not-implemented.js';
  * The two transition matrices are deliberately both present: the raw one shows
  * the all-zero dangling column, the patched one shows the repair. Rendering both
  * is what lets the interface explain the policy instead of hiding it. The
- * visualization layer receives this object; it never imports services or math.
+ * controller stores this object in `state.matrixView`; the matrix panel reads it
+ * and passes individual matrices to the renderer. Neither of those modules
+ * imports services or math.
  *
  * @typedef {object} MatrixView
  * @property {string[]} nodeIds - Canonical node order for rows and columns.

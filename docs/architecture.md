@@ -136,7 +136,7 @@ entirely, and the UI only references `AppState` this way.
 | --- | --- |
 | `app/main.js` | Composition: read the mount element, create state and controller, start. Renders a readable fatal error if startup fails. |
 | `app/app-controller.js` | Build the page frame and panels, subscribe to state, push state into panels, forward future user actions to services. The only module that knows which panels exist. |
-| `app/app-state.js` | One observable state object (graph, experiments, active experiment, iteration index, current vector, scores, matrix view, comparison, error). Frozen snapshots, copied array fields. No mathematics, no DOM. |
+| `app/app-state.js` | One observable state object (graph, experiments, active experiment, iteration index, current vector, scores, matrix view, comparison, error). Deep-cloned, deeply frozen snapshots. No mathematics, no DOM. |
 
 ### Configuration
 
