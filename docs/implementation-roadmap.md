@@ -141,9 +141,9 @@ notes.
 ```text
 Test Files  7 passed (7)
 Tests       111 passed (111)
-vite build  ✓ 81 modules transformed
-            dist/assets/index-*.css  53.89 kB │ gzip: 10.19 kB
-            dist/assets/index-*.js  222.63 kB │ gzip: 66.41 kB
+vite build  ✓ 82 modules transformed
+            dist/assets/index-*.css  54.56 kB │ gzip: 10.38 kB
+            dist/assets/index-*.js  225.00 kB │ gzip: 67.11 kB
 ```
 
 ## Working rules for future changes

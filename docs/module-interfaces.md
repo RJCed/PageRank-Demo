@@ -182,6 +182,7 @@ Components take data in and emit intent out. They never import `src/math` or
 | --- | --- | --- |
 | `ui/components/panel-shell.js` | `createPanel({ id, eyebrow, title, description })` | `{ element, body, setStatus, destroy }`. Status lives in a separate `role="status"` region. `placeholder` remains an optional body message. |
 | `ui/components/disclosure.js` | `createDisclosure({ id, title, description })` | `{ element, body, destroy }`. Native `<details>` with a summary button, `aria-expanded` handled by the element itself. |
+| `ui/components/mathml.js` | `createMath(markup, options)`, `createPagerankFormula(options)` | MathML elements for accessible formulas; no external math library and no TeX parsing. |
 | `ui/components/help-dialog.js` | `createHelpDialog()` | Native `<dialog>` with shortcut and math help; `{ element, open, close, destroy }`. |
 | `ui/components/toast.js` | `createToastRegion()` | Polite live region; `{ element, show(message, tone), destroy }`. |
 | `ui/components/controls.js` | `createButton`, `createIconButton`, `setPressed`, `setDisabled` | Accessible buttons with optional icon, tooltip and pressed state. |

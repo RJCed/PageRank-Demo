@@ -10,6 +10,7 @@ emit intent out through callbacks; they never import from `src/math` or
 | `controls.js` | Button, icon-button, pressed and disabled helpers with labels and tooltips. |
 | `panel-shell.js` | Labelled panel frame with a separate `role="status"` live region. |
 | `disclosure.js` | Accessible expand/collapse section with `aria-expanded`/`aria-controls`. |
+| `mathml.js` | Native MathML helpers for accessible, dependency-free formula typesetting. |
 | `help-dialog.js` | Native `<dialog>` with interface shortcuts and a short math primer. |
 | `toast.js` | Polite live region for rejected edits and completed runs. |
 

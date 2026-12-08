@@ -127,6 +127,7 @@ fails `npm test`, not a code review.
 | `ui/components/controls.js` | Button, icon-button and select helpers with accessible labels. |
 | `ui/components/panel-shell.js` | Labelled panel frame with a status live region and optional disclosure. |
 | `ui/components/disclosure.js` | Accessible expand/collapse section used by the technical details. |
+| `ui/components/mathml.js` | Native MathML formula factory for the PageRank recurrence and inline symbols. |
 | `ui/components/help-dialog.js` | Native dialog explaining the interface and the math. |
 | `ui/components/toast.js` | Short, polite status messages for rejected edits and completed runs. |
 | `ui/panels/graph-panel.js` | Graph workspace: toolbar, experiment switcher, renderer host, legend, status and node inspector. |

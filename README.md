@@ -53,8 +53,8 @@ requirement.
 - Compare the baseline with two link modifications. All three use the same page
   set and the same mathematical settings, and only the highlighted link differs.
 - Inspect the adjacency matrix, raw and resolved transition matrices, the
-  probability vector, the damped formula, every recorded iteration and the
-  convergence report.
+  probability vector, the damped formula typeset with native MathML, every
+  recorded iteration and the convergence report.
 - Switch between the light theme (default) and dark theme, and use the
   application with a keyboard or a reduced-motion preference.
 
@@ -182,8 +182,8 @@ checks, column-stochastic invariants, dangling-page handling, matrix-vector
 multiplication, probability vectors, damped iteration, convergence, ranking,
 experiment comparison, configuration, state and the layer boundaries.
 
-`npm run build` produces `dist/index.html`, one CSS bundle (~53.9 kB, ~10.2 kB
-gzipped) and one JS bundle (~222.6 kB, ~66.4 kB gzipped) from 81 modules.
+`npm run build` produces `dist/index.html`, one CSS bundle (~54.6 kB, ~10.4 kB
+gzipped) and one JS bundle (~225.0 kB, ~67.1 kB gzipped) from 82 modules.
 
 Browser checks were run in Chrome at 1920×895 and at a 390×844 mobile viewport:
 boot, run, step, play/pause/replay, graph edits including drag-to-connect handles,

@@ -74,7 +74,7 @@ and never position themselves against the page.
 | Simulation | Run/Step/Play/Pause/Replay/Reset, stopping rule, editable damping factor (`0.85` default), iteration, L1 change, status. |
 | Ranking | Ranked rows, score bars, rank movement, selected-row synchronisation. |
 | Comparison | Baseline and two modifications, score/rank deltas and iteration counts. |
-| Mathematical details | Collapsed disclosure containing adjacency, raw/resolved transition, probability vector, formula, history and convergence. |
+| Mathematical details | Collapsed disclosure containing adjacency, raw/resolved transition, probability vector, formula, history and convergence. Formulas use native MathML with a serif math face. |
 | Explanation | Collapsed beginner explanation and worked arithmetic. |
 
 Each panel keeps the same shell (`createPanel`): title, one-line description,

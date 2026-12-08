@@ -10,6 +10,7 @@
  */
 
 import { createDisclosure } from '../components/disclosure.js';
+import { createMath, createPagerankFormula } from '../components/mathml.js';
 import { createMatrixRenderer } from '../../visualization/matrices/matrix-renderer.js';
 import { createConvergenceChart } from '../../visualization/charts/convergence-chart.js';
 
@@ -24,6 +25,20 @@ function paragraph(text, className = 'math-explanation') {
   const element = document.createElement('p');
   element.className = className;
   element.textContent = text;
+  return element;
+}
+
+/**
+ * Creates a paragraph that mixes prose with inline MathML.
+ *
+ * @param {Array<string|Node>} parts - Text and nodes in reading order.
+ * @param {string} [className] - Extra class.
+ * @returns {HTMLParagraphElement} Paragraph.
+ */
+function mathParagraph(parts, className = 'math-explanation') {
+  const element = document.createElement('p');
+  element.className = className;
+  element.append(...parts);
   return element;
 }
 
@@ -62,9 +77,14 @@ export function createMatrixPanel() {
   section.append(details.element);
 
   details.body.append(
-    paragraph(
-      'This project uses column vectors and a column-stochastic matrix. M[i][j] is the probability of moving from page j to page i, so every column of the repaired matrix sums to 1.',
-    ),
+    mathParagraph([
+      'This project uses column vectors and a column-stochastic matrix. ',
+      createMath(
+        '<mrow><mi>M</mi><mo>[</mo><mi>i</mi><mo>]</mo><mo>[</mo><mi>j</mi><mo>]</mo></mrow>',
+        { label: 'M of i and j' },
+      ),
+      ' is the probability of moving from page j to page i, so every column of the repaired matrix sums to 1.',
+    ]),
   );
 
   // 1. Adjacency matrix
@@ -75,9 +95,13 @@ export function createMatrixPanel() {
   const adjacencyHost = document.createElement('div');
   adjacencyHost.className = 'math-matrix-host';
   adjacencySection.body.append(
-    paragraph(
-      'A[i][j] = 1 when page j links to page i. Rows are targets, columns are sources. The matrix contains no probabilities yet.',
-    ),
+    mathParagraph([
+      createMath(
+        '<mrow><mi>A</mi><mo>[</mo><mi>i</mi><mo>]</mo><mo>[</mo><mi>j</mi><mo>]</mo><mo>=</mo><mn>1</mn></mrow>',
+        { label: 'A of i and j equals one' },
+      ),
+      ' when page j links to page i. Rows are targets, columns are sources. The matrix contains no probabilities yet.',
+    ]),
     adjacencyHost,
   );
 
@@ -100,9 +124,22 @@ export function createMatrixPanel() {
   repairedHost.className = 'math-matrix-host';
 
   transitionSection.body.append(
-    paragraph(
-      'M[i][j] = 1 / outdegree(j) when page j links to page i, otherwise 0. A page with two links contributes 0.5 to each target.',
-    ),
+    mathParagraph([
+      createMath(
+        `
+          <mrow>
+            <mi>M</mi><mo>[</mo><mi>i</mi><mo>]</mo><mo>[</mo><mi>j</mi><mo>]</mo>
+            <mo>=</mo>
+            <mfrac>
+              <mn>1</mn>
+              <mrow><mi mathvariant="normal">outdegree</mi><mo>(</mo><mi>j</mi><mo>)</mo></mrow>
+            </mfrac>
+          </mrow>
+        `,
+        { label: 'M of i and j equals one over outdegree of j' },
+      ),
+      ' when page j links to page i, otherwise 0. A page with two links contributes 0.5 to each target.',
+    ]),
     rawHeading,
     paragraph(
       'Before the dangling-page repair, a page with no outgoing links contributes an all-zero column. The column sum row exposes that leak.',
@@ -122,9 +159,11 @@ export function createMatrixPanel() {
   const vectorHost = document.createElement('div');
   vectorHost.className = 'vector-host';
   vectorSection.body.append(
-    paragraph(
-      'Every entry is a probability. The vector starts uniform at 1/n and must keep summing to 1 after every multiplication.',
-    ),
+    mathParagraph([
+      'Every entry is a probability. The vector starts uniform at ',
+      createMath('<mfrac><mn>1</mn><mi>n</mi></mfrac>', { label: 'one over n' }),
+      ' and must keep summing to 1 after every multiplication.',
+    ]),
     vectorHost,
   );
 
@@ -135,25 +174,41 @@ export function createMatrixPanel() {
   });
   const formula = document.createElement('div');
   formula.className = 'formula';
-  const formulaBase = document.createElement('span');
+  const formulaBase = document.createElement('div');
   formulaBase.className = 'formula__line';
-  formulaBase.innerHTML = 'r<sup>(k+1)</sup> = d · M · r<sup>(k)</sup> + (1 − d) · v';
-  const formulaApplied = document.createElement('span');
+  formulaBase.append(createPagerankFormula({ className: 'formula__math' }));
+  const formulaApplied = document.createElement('div');
   formulaApplied.className = 'formula__line formula__line--applied';
+  const formulaAppliedCaption = document.createElement('span');
+  formulaAppliedCaption.className = 'formula__caption';
+  formulaApplied.append(formulaAppliedCaption);
   formula.append(formulaBase, formulaApplied);
+  let renderedFormulaDamping = null;
   const formulaDescription = paragraph('');
   const symbols = document.createElement('dl');
   symbols.className = 'symbol-list';
   const symbolRows = [
-    ['r<sup>(k)</sup>', 'the PageRank column vector after k iterations'],
-    ['M', 'the column-stochastic transition matrix after the dangling repair'],
-    ['d', 'the damping factor: 0.85 by default'],
-    ['v', 'the teleportation vector: uniform, so every page has probability 1/n'],
-    ['1 − d', 'the teleport probability: 0.15 at the default'],
+    [
+      '<msup><mi>r</mi><mrow><mo>(</mo><mi>k</mi><mo>)</mo></mrow></msup>',
+      'r at k',
+      'the PageRank column vector after k iterations',
+    ],
+    ['<mi>M</mi>', 'M', 'the column-stochastic transition matrix after the dangling repair'],
+    ['<mi>d</mi>', 'd', 'the damping factor: 0.85 by default'],
+    [
+      '<mi>v</mi>',
+      'v',
+      'the teleportation vector: uniform, so every page has probability 1/n',
+    ],
+    [
+      '<mrow><mn>1</mn><mo>−</mo><mi>d</mi></mrow>',
+      'one minus d',
+      'the teleport probability: 0.15 at the default',
+    ],
   ];
-  for (const [term, definition] of symbolRows) {
+  for (const [markup, label, definition] of symbolRows) {
     const dt = document.createElement('dt');
-    dt.innerHTML = term;
+    dt.append(createMath(markup, { label, className: 'formula__symbol' }));
     const dd = document.createElement('dd');
     dd.textContent = definition;
     symbols.append(dt, dd);
@@ -447,9 +502,17 @@ export function createMatrixPanel() {
           : 0.85;
       const dampingText = dampingFactor.toFixed(2);
       const teleportText = (1 - dampingFactor).toFixed(2);
-      formulaApplied.innerHTML =
-        `with d = ${dampingText}: &nbsp; r<sup>(k+1)</sup> = ` +
-        `${dampingText} · M · r<sup>(k)</sup> + ${teleportText} · v`;
+      if (renderedFormulaDamping !== dampingText) {
+        renderedFormulaDamping = dampingText;
+        formulaAppliedCaption.textContent = `With d = ${dampingText}`;
+        formulaApplied.replaceChildren(
+          formulaAppliedCaption,
+          createPagerankFormula({
+            dampingFactor,
+            className: 'formula__math formula__math--applied',
+          }),
+        );
+      }
       formulaDescription.textContent =
         `Read it as: with probability ${dampingText} the surfer follows a random ` +
         `outgoing link, and with probability ${teleportText} they jump to a page ` +

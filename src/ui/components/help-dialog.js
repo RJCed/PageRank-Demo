@@ -8,6 +8,7 @@
  */
 
 import { createIconButton } from './controls.js';
+import { createPagerankFormula } from './mathml.js';
 
 /**
  * Creates the help dialog.
@@ -120,8 +121,7 @@ export function createHelpDialog() {
   mathHeading.textContent = 'The algorithm in one line';
   const formula = document.createElement('p');
   formula.className = 'formula formula--compact';
-  formula.innerHTML =
-    'r<sup>(k+1)</sup> = d · M · r<sup>(k)</sup> + (1 − d) · v';
+  formula.append(createPagerankFormula({ className: 'formula__math' }));
   const mathText = document.createElement('p');
   mathText.textContent =
     'M is the column-stochastic transition matrix, r is the probability vector and v is the uniform teleportation vector. The damping factor d defaults to 0.85 and can be changed in the algorithm panel. The full derivation, matrices and iteration history live in Mathematical details below the graph.';
