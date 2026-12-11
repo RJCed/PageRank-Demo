@@ -11,9 +11,11 @@ paper/V3/
 ├── main.tex                 # complete revised paper source
 ├── references.bib           # bibliography (BibTeX, 8 entries, all cited)
 ├── main.pdf                 # compiled paper (7 pages: 5 main + appendix + refs)
+├── PageRank-Studio-V3.docx  # editable copy (Times New Roman 12 pt, 1.5 spacing)
 ├── figures/
 │   ├── pagerank-studio.png  # original app screenshot
-│   └── pagerank-graph.png   # cropped graph close-up used as Figure 2
+│   ├── pagerank-graph.png   # cropped graph close-up used as Figure 2
+│   └── figure1-chart.png    # Figure 1 chart raster (used only by the DOCX)
 ├── REVISION.md              # short revision report
 ├── VERIFICATION.md          # verification report (page counts, checks)
 ├── COMPLIANCE.md            # guide/rubric checklist + items to confirm
@@ -52,6 +54,31 @@ Clean auxiliary files while keeping the PDF: `latexmk -c`.
 The compiled `main.pdf` is A4, 7 pages total: **5 pages of main content**
 (Sections 1–7, the instructor's 2–5 page limit), then Appendix A on page 6 and
 References on page 7, which do not count toward the limit.
+
+## Editable Word copy (DOCX)
+
+`PageRank-Studio-V3.docx` is generated from the same source with Pandoc 3.14 and
+then post-processed, so its text, numbers, tables and captions match `main.pdf`:
+
+- Times New Roman 12 pt, 1.5 spacing, A4, 1-inch margins; headings numbered
+  (`2.3`, `5`, …) so in-text section references resolve.
+- Equations are native Word equations (OMML), not images: 130 of them, including
+  the `cases` definitions, both matrices and the `L1` convergence formula. The six
+  displays are numbered `(1)`–`(6)` on the right margin, as in the PDF, and eq. (3)
+  keeps its box, drawn as a bordered one-cell table (a paragraph border makes the
+  formula shrink in some converters).
+- The three tables are real Word tables with fixed column widths.
+- The two figures are raster images (`figures/figure1-chart.png`, rendered from
+  the same PGFPlots code, and `figures/pagerank-graph.png`).
+- Citations are flattened to the same numbers and the same bracket order as the
+  PDF (`[1, 5]`, `[5, 3]`, `[2, 7, 8]`), and the eight references are typed out
+  under **References** with a hanging indent.
+- Verbatim build commands use Courier New, left-aligned.
+
+Pagination differs from the PDF (Word reflows text, so the DOCX runs to about
+eight pages); `main.pdf` remains the submitted artifact. Regenerate with Pandoc
+from `main.tex`, replacing the `tikzpicture` with
+`figures/figure1-chart.png` and applying the same styles.
 
 ## Formatting (as requested)
 

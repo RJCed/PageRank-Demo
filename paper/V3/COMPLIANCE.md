@@ -24,18 +24,16 @@ Compiled: `main.pdf` (7 pages: main content pp. 1–5, Appendix A p. 6, Referenc
 | Computational implementation (20) | Vanilla JS ES modules, Vite, D3, Vitest; engine/UI separation; 111 unit tests in 7 files; production build; commands documented | Satisfied (unit-level only, stated) |
 | Experimentation and analysis (15) | Baseline + add Home→Support + remove Home→Docs; scores, ranks, iteration counts, comparative chart | Satisfied |
 | Communication (10) | Seven-section organization; numbered equations; booktabs tables; grouped bar chart; readable appendix | Satisfied |
-| Individual contribution (5) | No per-author contribution statement in the paper | **Not satisfied — action required** |
+| Individual contribution (5) | Handled separately by the group (not in this paper) | Deferred — separate file |
 
-## C. Items requiring group confirmation (not changed automatically)
+## C. Group decisions and remaining confirmations
 
-1. **Group number.** Title block shows the placeholder `Group [Group Number]`.
-   Replace it with the official number before submission.
-2. **Group composition.** The paper lists five authors (Arjay Cedigo, Carl Saplan,
-   Ezekiel Higa, Marc Dave Amorio, Michael Mongas); the guide describes groups of
-   four. The composition was **not** changed — verify with the instructor.
-3. **Individual contribution statement (5 pts).** Not present and not fabricated.
-   Add a short per-author statement before submission (a `% TODO` note is in
-   `main.tex`).
+1. **Group number.** Omitted from the title block at the group's request; no
+   placeholder is shown. Add it only if the instructor requires one.
+2. **Group composition.** Confirmed acceptable: the paper lists five authors
+   (Arjay Cedigo, Carl Saplan, Ezekiel Higa, Marc Dave Amorio, Michael Mongas).
+3. **Individual contribution statement (5 pts).** The group will provide this in a
+   separate file; it is intentionally not included here.
 4. **Instructor guide PDF.** `CMSC56-FinalExam-GroupProject-Portfolio-Guide.pdf` was
    not found in the repository. This checklist is based on the requirements and
    rubric summarized in the task brief; confirm against the official PDF if it has

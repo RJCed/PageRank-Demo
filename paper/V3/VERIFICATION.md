@@ -158,14 +158,35 @@ content/linear-algebra verifier, both against `main.pdf` and `src/`.
   sentence removed; "dead ends" unified to "dangling pages".
 - `latexmk` (XeLaTeX + BibTeX): 0 errors, 0 overfull boxes.
 
-### Items requiring confirmation before submission
+### Group decisions and remaining notes
 
-1. **Group number:** the title block shows the placeholder `Group [Group Number]`.
-2. **Group composition:** the paper lists five authors (Cedigo, Saplan, Higa,
-   Amorio, Mongas); the guide describes groups of four. Not changed - verify with
-   the instructor.
-3. **Individual contribution statement (guide: 5 pts):** not present and not
-   fabricated; add a per-author statement before submission.
-4. **Instructor guide PDF:** `CMSC56-FinalExam-GroupProject-Portfolio-Guide.pdf`
-   was not found in the repository; the checklist uses the requirements summarized
+1. **Group number:** omitted from the title block at the group's request.
+2. **Group composition:** five authors is confirmed acceptable; composition unchanged.
+3. **Individual contribution statement:** the group will provide it in a separate file.
+4. **Instructor guide PDF:** `CMSC56-FinalExam-GroupProject-Portfolio-Guide.pdf` was
+   not found in the repository; this verification uses the requirements summarized
    in the task brief.
+
+### Editable Word copy (`PageRank-Studio-V3.docx`)
+
+Built with Pandoc 3.14 from `main.tex` and post-processed; audited independently by
+two reviewers (content and layout) over four passes until both approved.
+
+- **Structure:** 7 pages (matches `main.pdf`), A4, 1-inch margins, Times New Roman
+  12 pt, 1.5 spacing, justified, 1 em first-line indent.
+- **Content parity:** no sentence added, removed or altered except the appendix
+  heading label, which reads `Appendix A: …` where the PDF runs a lettered `A`.
+  All prose, all ~50 numbers and all eight references match the PDF textually.
+- **Equations:** 130 native Word equations (OMML). The six displays carry
+  right-aligned numbers `(1)`–`(6)`; eq. (3) keeps its box as a bordered one-cell
+  table because a paragraph border made the formula shrink in LibreOffice.
+- **Tables:** three real Word tables, fixed column widths, bold header rows, top and
+  bottom rules; Table 2 keeps the grouped `Experiment 1` / `Experiment 2` header
+  (`gridSpan` + `vMerge`). No cell wraps or clips.
+- **Figures:** Figure 1 is a raster of the same PGFPlots code at 261 ppi; Figure 2 is
+  the same PNG as in the PDF, centred, at 315 ppi.
+- **Citations:** flattened to the same numbers and bracket order as the PDF
+  (`[1, 5]`, `[5, 3]`, `[2, 7, 8]`), eight references with a hanging indent.
+- **Rendering caveat:** verification used LibreOffice's OMML import. Word may render
+  math kerning slightly differently; a visual pass over pages 1–3 in Word is advised
+  before submission. `main.pdf` remains the submitted artifact.

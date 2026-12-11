@@ -89,3 +89,12 @@ Targeted proofreading pass; structure, mathematics, experiments and references p
 - **Wording:** removed a redundant lead-change sentence, unified "dangling pages"
   terminology, and corrected the version pointer to `paper/V3/`.
 - **Page budget:** main content still 5 pages; appendix p6; references p7.
+
+## V3.1 minor adjustments
+
+- Removed the `Group [Group Number]` line (group decision) and the two TODO comments.
+- Enlarged Figure 1 to height 3.0cm and restored y-axis ticks 0/0.1/0.2/0.3/0.4;
+  main content still fits 5 pages.
+- Added `PageRank-Studio-V3.docx`, an editable Times New Roman 12 pt / 1.5-spaced
+  copy for Word or Google Docs. It embeds both figures and uses numeric citations;
+  its pagination differs from the PDF because Word reflows the text.

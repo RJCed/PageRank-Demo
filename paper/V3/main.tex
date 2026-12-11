@@ -52,8 +52,6 @@
 
 \newcommand{\outdeg}{\operatorname{outdeg}}
 
-% TODO (before submission): add a per-author contribution statement (guide: 5 pts).
-% TODO (before submission): replace "Group [Group Number]" with the official group number.
 \title{\textbf{PageRank Studio: An Interactive Demonstration\\[2pt]
 of the PageRank Algorithm}}
 \author{\normalsize
@@ -61,7 +59,6 @@ of the PageRank Algorithm}}
 Arjay Cedigo \quad Carl Saplan \quad Ezekiel Higa\\
 Marc Dave Amorio \quad Michael Mongas\\[6pt]
 1-BSCS, CMSC 56\\[2pt]
-Group [Group Number]\\[2pt]
 Instructor: Ma'am Giovanna Fae Oguis\\[2pt]
 University of the Philippines Mindanao\\[2pt]
 December 14, 2026
@@ -262,10 +259,10 @@ Store   & 6 & 0.052654 & $+0.009270$ & 6 & 0.044433 & $+0.001049$\\
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-    width=0.74\linewidth, height=2.4cm, ybar, bar width=5pt,
+    width=0.74\linewidth, height=3.0cm, ybar, bar width=5pt,
     ylabel={PageRank score}, xlabel={Page},
     symbolic x coords={Home, Blog, Docs, About, Support, Store}, xtick=data,
-    ymin=0, ymax=0.4, ytick={0,0.2,0.4}, yticklabel style={font=\footnotesize},
+    ymin=0, ymax=0.4, ytick={0,0.1,0.2,0.3,0.4}, yticklabel style={font=\footnotesize},
     ymajorgrids=true, grid style={gray!25},
     legend style={at={(1.02,0.5)}, anchor=west, draw=none, font=\footnotesize},
     enlarge x limits=0.12, tick label style={font=\small}, label style={font=\small},
