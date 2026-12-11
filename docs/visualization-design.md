@@ -75,7 +75,7 @@ and never position themselves against the page.
 | Ranking | Ranked rows, score bars, rank movement, selected-row synchronisation. |
 | Comparison | Baseline and two modifications, score/rank deltas and iteration counts. |
 | Mathematical details | Collapsed disclosure containing adjacency, raw/resolved transition, probability vector, formula, history and convergence. Formulas use native MathML with a serif math face. |
-| Explanation | Collapsed beginner explanation and worked arithmetic. |
+| Explanation | Collapsed nine-step walkthrough: network, transition matrix, starting vector, matrix-vector multiplication, damping, repetition, stopping rule, ranking, and the whole loop in one line. Each step ends with the current network's own values. |
 
 Each panel keeps the same shell (`createPanel`): title, one-line description,
 body and a separate `role="status"` live region. Disclosures are native-button

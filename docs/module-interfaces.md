@@ -192,7 +192,7 @@ Components take data in and emit intent out. They never import `src/math` or
 | `ui/panels/results-panel.js` | `createResultsPanel(actions)` | `{ element, render(state), destroy }`. Ranked rows and score bars. |
 | `ui/panels/comparison-panel.js` | `createComparisonPanel(actions)` | `{ element, render(state), destroy }`. Experiment table with deltas. |
 | `ui/panels/matrix-panel.js` | `createMatrixPanel()` | `{ element, render(state), destroy }`. Collapsed mathematical details. |
-| `ui/panels/explanation-panel.js` | `createExplanationPanel(actions)` | `{ element, render, destroy }`. Static beginner explanation in a disclosure. |
+| `ui/panels/explanation-panel.js` | `createExplanationPanel(actions)` | `{ element, render(state), destroy }`. Nine-step beginner walkthrough in a disclosure; the prose is fixed and its worked numbers come from application state. |
 
 ## 7. Visualization
 

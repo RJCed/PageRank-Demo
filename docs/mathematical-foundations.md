@@ -259,6 +259,7 @@ third to fifth and takes 75 iterations. The full comparison is in
 | Convergence | Line chart of the recorded L1 distances |
 | Experiments | Baseline versus two modifications, with score and rank deltas |
 | Dangling pages | The raw and resolved columns, with the uniform policy named |
+| The whole algorithm | The collapsed "How PageRank works" section: the nine steps of this document in order, each ending with the current network's own values |
 
 All of these views are implemented. The three shipped networks are described in
 [experiment-specification.md](experiment-specification.md), including the measured

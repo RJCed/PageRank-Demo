@@ -135,7 +135,7 @@ fails `npm test`, not a code review.
 | `ui/panels/results-panel.js` | Ranked rows and score bars, synchronised with graph selection. |
 | `ui/panels/comparison-panel.js` | Baseline versus the two modifications, score/rank deltas and iteration counts. |
 | `ui/panels/matrix-panel.js` | Adjacency, raw/resolved transition matrices, probability vector, formula, history and convergence. |
-| `ui/panels/explanation-panel.js` | Beginner explanation and worked arithmetic. |
+| `ui/panels/explanation-panel.js` | Nine-step beginner explanation with the current network's own numbers. |
 | `visualization/graph/graph-renderer.js` | D3 force-directed drawing, score-scaled nodes, arrow markers, selection, stale states and four cardinal drag-to-connect handles. |
 | `visualization/graph/graph-interactions.js` | Pointer, drag, keyboard and link-mode gestures that emit intent callbacks. |
 | `visualization/matrices/matrix-renderer.js` | Accessible matrix table. |

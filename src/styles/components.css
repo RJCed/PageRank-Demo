@@ -2311,6 +2311,7 @@ math {
 
 .explanation-steps li {
   position: relative;
+  min-width: 0;
   padding-left: 2.35rem;
   counter-increment: explanation-step;
 }
@@ -2344,6 +2345,28 @@ math {
   color: var(--color-text-muted);
   font-size: 0.78rem;
   line-height: 1.6;
+}
+
+.explanation-steps .explanation-fact {
+  margin-top: 0.3rem;
+  color: var(--color-text-subtle);
+  font-size: 0.74rem;
+}
+
+.explanation-steps .explanation-flow {
+  margin-top: 0.45rem;
+  color: var(--color-text-muted);
+  font-size: 0.71rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.explanation-steps .formula {
+  overflow-x: auto;
+}
+
+.explanation-steps .formula__math {
+  font-size: clamp(0.85rem, 4vw, 1.2rem);
 }
 
 .explanation-try {
