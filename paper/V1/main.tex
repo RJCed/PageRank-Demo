@@ -1,0 +1,328 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
+\usepackage{setspace}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,
+            urlcolor=blue!45!black]{hyperref}
+\urlstyle{same}
+\hypersetup{pdftitle={PageRank Studio: An Interactive Demonstration of the PageRank Algorithm},pdfsubject={Academic project paper},pdfkeywords={PageRank, linear algebra, stochastic matrices, web search}}
+
+\setlength{\parskip}{0pt}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+
+\newcommand{\outdeg}{\operatorname{outdeg}}
+
+\title{\textbf{PageRank Studio: An Interactive Demonstration\\[2pt]
+of the PageRank Algorithm}}
+\author{[Author Name]\\[3pt]
+[Course and Section]\\[1pt]
+[Instructor] \quad [Institution]\\[1pt]
+[Submission Date]}
+\date{}
+
+\begin{document}
+\onehalfspacing
+\maketitle
+
+\begin{abstract}
+\noindent
+Ranking webpages from hyperlinks is a matrix problem: a column-stochastic
+transition matrix is repeatedly multiplied by a probability vector, with damping
+and a dangling-page repair. This paper documents \emph{PageRank Studio}, a
+browser-based laboratory that exposes each step, and compares three six-page
+networks differing by one hyperlink. With $d=0.85$, uniform teleportation and
+dangling redistribution, and tolerance $10^{-9}$, the baseline converges in 47
+iterations; adding Home$\to$Support converges in 28 and lifts Support from fifth
+to second, while removing Home$\to$Docs converges in 75 and drops Docs from third
+to fifth. A link's effect depends on its source's importance and on how that
+source divides its probability.
+\end{abstract}
+
+\section{Introduction and Problem Statement}
+
+Counting incoming hyperlinks is easily manipulated and treats every link as
+equally valuable. Brin and Page instead made a page's importance depend
+recursively on the importance of the pages linking to it: a link from a highly
+ranked page counts for more than one from an obscure page, and a page dividing its
+links among many destinations gives each a smaller share
+\cite{brin1998anatomy,page1999pagerank}. PageRank formalises this as the
+stationary distribution of a random walk on the directed graph of webpages.
+
+This work is an educational simulator, not a production search engine. It does
+not crawl, index, analyse content, or process queries. A user edits a small graph,
+runs the actual matrix iteration in the browser, inspects the matrices, and
+compares a baseline with two single-link modifications. The objective is to make
+the relation between directed links, probability distributions and ranking visible
+and reproducible.
+
+\section{Mathematical Foundations and Model}
+
+\subsection{Directed graph and adjacency matrix}
+A network is a directed graph $G=(V,E)$: a link $A\to B$ means that page $A$
+contains a hyperlink to page $B$, not that $B\to A$. With the column-source
+convention,
+\begin{equation}
+\label{eq:adjacency}
+A_{ij}=
+\begin{cases}
+1 & \text{if page }j\text{ links to page }i,\\
+0 & \text{otherwise.}
+\end{cases}
+\end{equation}
+Columns are source pages and rows are destinations; the matrix records only
+whether a link exists and is not normalised.
+
+\subsection{Transition matrix}
+Links become probabilities through
+\begin{equation}
+\label{eq:transition}
+M_{ij}=
+\begin{cases}
+\dfrac{1}{\outdeg(j)} & \text{if page }j\text{ links to page }i,\\[1mm]
+0 & \text{otherwise,}
+\end{cases}
+\end{equation}
+where $\outdeg(j)$ is the number of outgoing links of page $j$. After
+dangling-page handling, every column satisfies
+\begin{equation}
+\label{eq:column-stochastic}
+\sum_{i=1}^{n} M_{ij}=1,
+\end{equation}
+so $M$ is column-stochastic and preserves total probability
+\cite{meyer2000matrix}. Equivalently,
+\begin{equation}
+\label{eq:contribution}
+(Mr_k)_i=\sum_{\substack{j:\,j\to i\\ j\notin D}}\frac{r_j^{(k)}}{\outdeg(j)}
++\frac{1}{n}\sum_{j\in D}r_j^{(k)},
+\end{equation}
+where $D$ is the set of dangling pages.
+
+\subsection{Probability vector and dangling pages}
+The PageRank vector is $r_k=(r_1^{(k)},\dots,r_n^{(k)})^{\mathsf T}$, with
+uniform $r_0=(1/n,\dots,1/n)^{\mathsf T}$; it is a mathematical distribution, not
+real users. A dangling page has no outgoing links, so its raw column is zero,
+violating \eqref{eq:column-stochastic}. The application keeps that raw matrix
+visible and repairs it for the iteration by uniform redistribution,
+$M_{ij}=1/n$ for every destination $i$, so a dead end links uniformly everywhere
+\cite{pagerankstudio2026}.
+
+\subsection{Damped PageRank}
+The iteration is
+\begin{equation}
+\label{eq:damped}
+\boxed{\,r_{k+1}=d\,M r_k+(1-d)\,v\,}
+\end{equation}
+with $d=0.85$ by default and uniform teleportation $v=(1/n,\dots,1/n)^{\mathsf T}$.
+With probability $d$ the surfer follows a randomly chosen outgoing link; with
+probability $1-d$ the surfer jumps to a uniformly selected page. Damping is a
+second transition mechanism: it gives every page a positive baseline, prevents
+dead ends and cycles from absorbing all probability, and reduces dependence on the
+link graph alone \cite{page1999pagerank,langville2006google}.
+
+\subsection{Iteration, convergence and ranking}
+Each new vector uses the previous as a whole, $r_0\to r_1\to\cdots$; in-place
+updates would not be the matrix-vector product \eqref{eq:damped}. Convergence is
+measured by
+\begin{equation}
+\label{eq:l1}
+\bigl\|r_{k+1}-r_k\bigr\|_1=\sum_{i=1}^{n}\bigl|r_i^{(k+1)}-r_i^{(k)}\bigr|,
+\end{equation}
+and the run stops when this distance is at most $\varepsilon=10^{-9}$. A fixed
+limit, default $100$, is also supported; a limit stop is complete but not a
+convergence proof, and the implementation records which criterion stopped the run.
+Pages are ranked by descending score, ties by node id. No eigenvalue proof is
+attempted.
+
+\section{Manual Worked Example}
+
+The three-page network below is a simplified illustration, not an experimental
+network. Page $A$ links to $B$ and $C$; $B$ links to $C$; $C$ links to $A$. With
+page order $(A,B,C)$,
+\begin{equation}
+\label{eq:manual-A}
+A=\begin{bmatrix}0&0&1\\1&0&0\\1&1&0\end{bmatrix},
+\qquad
+M=\begin{bmatrix}0&0&1\\0.5&0&0\\0.5&1&0\end{bmatrix}.
+\end{equation}
+Every column of $M$ sums to $1$: $(0,0.5,0.5)^{\mathsf T}$,
+$(0,0,1)^{\mathsf T}$ and $(1,0,0)^{\mathsf T}$. Starting from
+$r_0=(1/3,1/3,1/3)^{\mathsf T}$,
+\begin{align}
+Mr_0&=\Bigl(\tfrac13,\;\tfrac12\cdot\tfrac13,\;
+\tfrac12\cdot\tfrac13+\tfrac13\Bigr)^{\mathsf T}
+=\Bigl(\tfrac13,\tfrac16,\tfrac12\Bigr)^{\mathsf T},\label{eq:manual-Mr0}\\
+r_1&=0.85\,Mr_0+0.15\,v\notag\\
+&=\Bigl(0.33333,\;0.19167,\;0.47500\Bigr)^{\mathsf T}.\label{eq:manual-r1}
+\end{align}
+Using $r_1$ once more gives $r_2=(0.45375,0.19167,0.35458)^{\mathsf T}$.
+After one step $C$ leads
+(contributions from $A$ and $B$); $A$ receives only from $C$, and $B$ only from
+$A$. After the second, $A$ overtakes $C$. Two iterations are not convergence.
+
+\section{Prototype and Implementation}
+
+PageRank Studio is a browser-only laboratory built with vanilla JavaScript ES
+modules. Vite builds the app, D3 renders the graph, and Vitest runs the tests
+\cite{vite2026,d3js2026,vitest2026}. There is no backend or database; the
+experiment files contain networks only, never scores \cite{pagerankstudio2026}. The live deployment is
+\url{https://rjced.github.io/PageRank-Demo/}.
+
+\textbf{Editor and controls.} The application starts with six pages (Home, Blog,
+Docs, About, Store, Support) and ten links. Users add, rename, move and delete
+pages and create or remove links; selecting a page shows its incoming and outgoing
+links. The maximum is eight pages, and duplicate links are rejected. The user can
+run or step the algorithm, play/pause/reset, edit $d$, and choose tolerance or a
+100-iteration stop.
+
+\textbf{Inspection and architecture.} A collapsed panel displays adjacency, raw
+and resolved matrices, the vector, formula, iterations and convergence report. A comparison panel runs all three networks with identical options. The
+engine is separate from domain, services and UI/D3; an architecture test enforces
+the boundaries. The suite has 111 unit tests in seven files and is unit-level,
+with no automated DOM or end-to-end tests.
+
+\section{Experiments and Results}
+
+All three runs use the same six pages in the order Home, Blog, Docs, About, Store,
+Support, with $d=0.85$, uniform teleportation, uniform dangling redistribution,
+tolerance $10^{-9}$ and cap $100$. The baseline has ten links: Home$\to$Blog,
+Home$\to$Docs, Home$\to$About, Blog$\to$Home, Blog$\to$Support, Docs$\to$Home,
+Docs$\to$Blog, About$\to$Home, Store$\to$Home and Store$\to$Docs. Support is
+dangling, and Store has no incoming links. All runs are deterministic.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Baseline network: 47 iterations, final $L_1$ change
+$8.10\times10^{-10}$.}
+\label{tab:baseline}
+\begin{tabular}{@{}clr@{}}
+\toprule
+Rank & Page & PageRank score\\
+\midrule
+1 & Home    & 0.330888\\
+2 & Blog    & 0.203254\\
+3 & Docs    & 0.155573\\
+4 & About   & 0.137135\\
+5 & Support & 0.129766\\
+6 & Store   & 0.043384\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Home ranks first because four pages link to it, including Blog, Docs and About,
+which hold substantial probability. Store ranks last because no page links to it.
+Support has no outgoing links but receives Blog's link and teleportation; its
+dangling column is repaired only when the surfer is at Support, so the repair does
+not create its score.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Experiments 1 and 2, rows in baseline order; $\Delta$ is the score
+change from baseline. Experiment 1: 28 iterations; Experiment 2: 75; both by
+tolerance.}
+\label{tab:experiments}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Experiment 1} & \multicolumn{3}{c}{Experiment 2}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Page & Rank & Score & $\Delta$ & Rank & Score & $\Delta$\\
+\midrule
+Home    & 1 & 0.312485 & $-0.018403$ & 1 & 0.345570 & $+0.014682$\\
+Blog    & 3 & 0.179167 & $-0.024087$ & 2 & 0.218209 & $+0.014955$\\
+Docs    & 4 & 0.141435 & $-0.014138$ & 5 & 0.063317 & $-0.092256$\\
+About   & 5 & 0.119057 & $-0.018078$ & 3 & 0.191300 & $+0.054165$\\
+Support & 2 & 0.195203 & $+0.065437$ & 4 & 0.137172 & $+0.007406$\\
+Store   & 6 & 0.052654 & $+0.009270$ & 6 & 0.044433 & $+0.001049$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Support moves 5$\to$2: Home, the top page, now links to it, while Home's four-way
+split lowers Blog, Docs and About. Store rises because Support's larger score is
+redistributed uniformly.
+
+Docs falls 3$\to$5 ($-0.092256$), losing Home's link; About rises 4$\to$3 because
+Home now splits between Blog and About. Blog gains score, Support rises one, Store barely
+changes. Iterations 47/28/75 reflect contraction, not importance.
+
+\section{Interpretation and Limitations}
+
+Equation~\eqref{eq:contribution}: page $i$ receives $r_j^{(k)}/\outdeg(j)$ from
+each non-dangling page $j$ linking to it, plus a uniform dangling share. A high
+source score with few links gives a large contribution, but a high-ranked source
+splits it among destinations; one link moves Support up three places and Docs down
+two.
+
+Damping lets the surfer jump uniformly with probability $1-d=0.15$, giving every
+page a positive baseline and preventing traps in dead ends or cycles; $d$ is the
+probability of continuing to browse rather than restarting
+\cite{page1999pagerank,langville2006google}.
+
+The limitations are intentional: small educational networks; no crawling,
+indexing, content analysis or click data; uniform teleportation; an eight-page
+limit; and no persistence. The suite is unit-level, and no eigenvalue proof is
+implemented. PageRank measures link-based importance, not quality.
+
+\section{Conclusion}
+
+PageRank Studio implements the recurrence as explicit matrix-vector products with
+uniform dangling repair and $d=0.85$ until $\|r_{k+1}-r_k\|_1<10^{-9}$. Adding
+Home$\to$Support lifts Support 5$\to$2; removing Home$\to$Docs drops Docs
+3$\to$5. Rank depends jointly on link structure, source scores and outdegree
+division.
+
+\clearpage
+\appendix
+\section{Reproducibility and Verification Notes}
+
+The project was inspected at commit \texttt{c35d2b4}. The test suite and
+production build were executed from a copy of the repository on a symlink-capable
+filesystem, because the original checkout is on an exFAT mount that rejects the
+symlinks created by \texttt{npm install}. The following commands completed
+successfully:
+\begin{verbatim}
+npm install
+npm test          # 7 test files, 111 tests passed
+npm run build     # Vite production build, 82 modules transformed
+\end{verbatim}
+The three networks were loaded from the shipped experiment directory and passed
+through the engine's \texttt{computePageRank} function with $d=0.85$, tolerance
+$10^{-9}$ and cap $100$. The computed rankings, scores, iteration counts and final
+$L_1$ changes reproduce Tables~\ref{tab:baseline} and~\ref{tab:experiments}. All
+three runs reported \texttt{convergedBy = "tolerance"}, not the iteration cap. The
+manual three-page example was checked against the engine: its first two vectors
+are exactly those in \eqref{eq:manual-r1} and the following sentence.
+
+The test files are \texttt{architecture} (8 tests), \texttt{config-and-state} (15),
+\texttt{experiments} (21), \texttt{graph} (18), \texttt{math/matrices} (15),
+\texttt{math/pagerank} (26), and \texttt{math/vectors} (8). The suite is unit-level;
+no automated DOM or end-to-end browser test exists. The README claims that
+self-links are rejected, but the graph model and service layer accept them; no
+shipped network contains one. Figure~\ref{fig:studio} shows the live application
+after the baseline run.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/pagerank-studio.png}
+\caption{PageRank Studio after running the baseline network. Circle radius encodes
+the score, the dashed ring marks the dangling page Support, and the editor badge
+reports convergence at $d=0.85$; the run used 47 iterations. Captured from the live
+deployment on 11 December 2026.}
+\label{fig:studio}
+\end{figure}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

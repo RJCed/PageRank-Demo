@@ -1,0 +1,100 @@
+# PageRank Studio — Academic Project Paper (V3, revised)
+
+Revised LaTeX source for *PageRank Studio: An Interactive Demonstration of the
+PageRank Algorithm*. `paper/V1/` holds the untouched original; this `V3/` folder
+holds the revision described in `REVISION.md` and verified in `VERIFICATION.md`.
+
+## Contents
+
+```text
+paper/V3/
+├── main.tex                 # complete revised paper source
+├── references.bib           # bibliography (BibTeX, 8 entries, all cited)
+├── main.pdf                 # compiled paper (7 pages: 5 main + appendix + refs)
+├── figures/
+│   ├── pagerank-studio.png  # original app screenshot
+│   └── pagerank-graph.png   # cropped graph close-up used as Figure 2
+├── REVISION.md              # short revision report
+├── VERIFICATION.md          # verification report (page counts, checks)
+├── COMPLIANCE.md            # guide/rubric checklist + items to confirm
+├── README.md                # this file
+└── preview/                 # PNG previews of every page
+```
+
+## Build
+
+Requires TeX Live with `latexmk`, `xelatex`, `bibtex`, and the packages used by
+`main.tex` (`fontspec`, `unicode-math`, `amsmath`, `setspace`, `geometry`,
+`booktabs`, `graphicx`, `float`, `caption`, `microtype`, `xcolor`, `pgfplots`,
+`enumitem`, `titlesec`, `hyperref`). Because `fontspec` is used, the engine is
+XeLaTeX.
+
+From this directory:
+
+```bash
+latexmk -xelatex -pdf main.tex
+```
+
+(The workbench helper `compile_latex.sh main.tex --use-latexmk` auto-detects
+`fontspec` and picks XeLaTeX automatically.) Manual alternative:
+
+```bash
+xelatex main.tex
+bibtex main
+xelatex main.tex
+xelatex main.tex
+```
+
+Clean auxiliary files while keeping the PDF: `latexmk -c`.
+
+## Page budget
+
+The compiled `main.pdf` is A4, 7 pages total: **5 pages of main content**
+(Sections 1–7, the instructor's 2–5 page limit), then Appendix A on page 6 and
+References on page 7, which do not count toward the limit.
+
+## Formatting (as requested)
+
+- **Times New Roman look, 12 pt, 1.5 line spacing**, A4, 0.76-inch margins.
+- Microsoft Times New Roman is not installed on this Linux system, so the paper
+  uses **Liberation Serif** (metrically identical to Times New Roman) for text and
+  **TeX Gyre Termes Math** for mathematics, via XeLaTeX/`fontspec`+`unicode-math`.
+  On a machine with Times New Roman installed, replace the two `\set...font` lines
+  in the preamble with `\setmainfont{Times New Roman}` and
+  `\setmathfont{Times New Roman Math}`; metrics are the same, so pagination is
+  unchanged.
+- 1.5 spacing is set with `\setstretch{1.5}`; display-math and float skips and
+  heading spacing are tightened so the required content still fits five main
+  pages at 12 pt/1.5 without shrinking the font.
+- Numbered sections, `booktabs` tables, a PGFPlots grouped bar chart
+  (Figure 1, exact experimental values), and the app screenshot (Figure 2,
+  appendix). Plain-style numbered references.
+- The comparative chart is generated directly in LaTeX (PGFPlots), so no external
+  chart file is needed to reproduce the PDF.
+
+## Author information
+
+The title block lists the authors and course details:
+
+- Arjay Cedigo, Carl Saplan, Ezekiel Higa, Marc Dave Amorio, Michael Mongas
+- 1-BSCS, CMSC 56
+- Instructor: Ma'am Giovanna Fae Oguis — University of the Philippines Mindanao
+- Submission date: December 14, 2026
+
+## Figure provenance
+
+`figures/pagerank-studio.png` is a real screenshot captured on 11 December 2026
+from the live deployment at <https://rjced.github.io/PageRank-Demo/> after running
+the baseline network. No screenshot was fabricated.
+
+## Project links
+
+- Repository: <https://github.com/RJCed/PageRank-Demo/>
+- Live application: <https://rjced.github.io/PageRank-Demo/>
+
+## Scope
+
+Only the paper was revised in this version (plus a one-line clarification of the
+project README's self-link claim). The application source code was not modified.
+All numerical claims were recomputed from the repository source; see
+`VERIFICATION.md`.
